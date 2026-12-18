@@ -1,6 +1,11 @@
 extends Node3D
 var grid = AStarGrid2D.new()
 var rng = RandomNumberGenerator.new()
+signal fence_broken
+var fences = []
+var broken = []
+var mailboxes = []
+var lane
 var sun
 const SIDING = ["c2bb96", "a8b8ad", "bd9874", "a0b3b7", "c4b797", "98a99a"]
 
@@ -17,7 +22,7 @@ func _ready():
 	for s in [-1, 1]:
 		solid(Vector3(s * 54, 1, 7), Vector3(1, 5, 94), "4a5735")
 		solid(Vector3(0, 1, 7 + s * 45), Vector3(108, 5, 1), "4a5735")
-	var lane = ShaderMaterial.new()
+	lane = ShaderMaterial.new()
 	lane.shader = preload("res://lane.gdshader")
 	lane.set_shader_parameter("grit", Art.grain)
 	for z in [7, -19, 33]:
@@ -117,7 +122,13 @@ func solid(p, size, tint, block = true):
 	add_child(body)
 	body.position = p
 	Art.box(body, Vector3.ZERO, size)
-	Art.piece(body, Vector3.ZERO, size, tint)
+	var part = Art.piece(body, Vector3.ZERO, size, tint)
+	if tint in SIDING:
+		var siding = ShaderMaterial.new()
+		siding.shader = preload("res://siding.gdshader")
+		siding.set_shader_parameter("grime", Art.grain)
+		siding.set_shader_parameter("tint", Color(tint))
+		part.material_override = siding
 	if block:
 		for x in range(ceil(p.x - size.x / 2 - 0.44), floor(p.x + size.x / 2 + 0.44) + 1):
 			for z in range(ceil(p.z - size.z / 2 - 0.44), floor(p.z + size.z / 2 + 0.44) + 1):
@@ -131,11 +142,19 @@ func trailer(x, z):
 	var s = 1 if z == 0 else -1
 	# Roadside mailboxes, sagging siding and mismatched air conditioners
 	var post = p + Vector3(-4.85, 0.55, 4.1 * s)
-	surface(post, Vector3(0.12, 1.12, 0.12), "68503b")
-	surface(post + Vector3.UP * 0.63, Vector3(0.39, 0.31, 0.6), "777672")
-	surface(post + Vector3(0.21, 0.82, 0), Vector3(0.04, 0.28, 0.076), "ad4035").rotation.x = (
-		s * 0.22
-	)
+	var mailbox = RigidBody3D.new()
+	mailbox.mass = 6
+	mailbox.freeze = true
+	mailbox.collision_layer = 4
+	mailbox.collision_mask = 1
+	mailbox.position = post
+	add_child(mailbox)
+	mailboxes.append(mailbox)
+	mailbox.set_meta("post", true)
+	Art.box(mailbox, Vector3(0, .12, 0), Vector3(.35, 1.35, .52))
+	Art.piece(mailbox, Vector3.ZERO, Vector3(.12, 1.12, .12), "68503b")
+	Art.piece(mailbox, Vector3.UP * .63, Vector3(.39, .31, .6), "777672")
+	Art.piece(mailbox, Vector3(.21, .82, 0), Vector3(.04, .28, .076), "ad4035").rotation.x = s * .22
 	var ac = p + Vector3(-3, 1.09, s * 2.86)
 	surface(ac, Vector3(1.26, 0.52, 0.55), "b3b19e")
 	for slit in 5:
@@ -154,7 +173,8 @@ func trailer(x, z):
 			"eee1be"
 		)
 	var paint = SIDING[rng.randi_range(0, 5)]
-	if x == 0 and z == 0:
+	if x == 0 and z in [0, 14]:
+		var first = get_child_count()
 		solid(Vector3(0, 1.4, -2.5), Vector3(11, 2.8, 0.15), paint)
 		for side in [-1, 1]:
 			solid(Vector3(side * 5.5, 1.4, 0), Vector3(0.15, 2.8, 5), paint)
@@ -170,7 +190,28 @@ func trailer(x, z):
 			surface(Vector3(2.94 * side, 1.67, 2.32), Vector3(1.92, 1.02, .09), "ccbc92")
 		Art.sign(self, Vector3(2.94, 1.69, 2.24), "RENT DUE\nJUNE 1", .006).rotation.y = PI
 		Art.sign(self, Vector3(-2.94, 1.69, 2.24), "GATOR CREEK\nFISH FRY", .006).rotation.y = PI
-		Art.sign(self, Vector3(0, 2.57, 2.65), "JIMMY", 0.008)
+		Art.sign(self, Vector3(0, 2.57, 2.65), "JIMMY" if z == 0 else "BURT", 0.008)
+		for j in 5:
+			var book = surface(
+				Vector3(-3.8 + j * .23, 1.14, .2),
+				Vector3(.2, .32, .32),
+				["754135", "394952", "837853"][j % 3]
+			)
+			book.rotation.z = j * .03
+		solid(Vector3(-4.9, 1, -1.63), Vector3(.91, 2, .87), "bfb999")
+		surface(Vector3(-4.9, 1.42, -1.18), Vector3(.92, .06, .03), "48514a")
+		surface(Vector3(-4.62, 1.02, -1.14), Vector3(.04, .62, .08), "62594e")
+		surface(Vector3(3, .56, -1.02), Vector3(1.66, .14, 1.67), "764738" if z == 0 else "315451")
+		if z == 14:
+			Art.piece(self, Vector3(-2.49, 1.24, 0), Vector3(.32, .48, .32), "bf913d", "cone").rotation.x = PI
+			for i in range(first, get_child_count()):
+				var child = get_child(i)
+				child.position = p + child.position.rotated(Vector3.UP, PI)
+				child.rotate_y(PI)
+			for side in [-1, 1]:
+				for i in range(-5, 6):
+					grid.set_point_solid(Vector2i(i, 17))
+					grid.set_point_solid(Vector2i(5 * side, 14 + clampi(i, -2, 2)))
 	else:
 		solid(p + Vector3.UP * 1.4, Vector3(11, 2.8, 5), paint)
 		surface(p + Vector3(0, 1.1, s * 2.54), Vector3(1.15, 2.2, 0.1), "664f44")
@@ -187,12 +228,14 @@ func trailer(x, z):
 		for i in 5:
 			weeds(p + Vector3(side * rng.randf_range(1.5, 5.4), 0, s * 2.99))
 	surface(p + Vector3(0, 2.62, s * 3.1), Vector3(3.6, 0.12, 1.2), "966045").rotation.x = 0.17 * s
+	var rail = solid(p + Vector3(-6, .57, .5), Vector3(.14, .15, 5.6), "795d44")
+	rail.set_meta("fence", fences.size())
+	fences.append(rail)
 	for j in 6:
 		if j != 3:
-			surface(p + Vector3(-6, 0.52, j - 2), Vector3(0.15, 1.1, 0.26), "826549").rotation.z = (
-				rng.randf_range(-0.23, 0.23)
+			Art.piece(rail, Vector3(0, -.05, j - 2.5), Vector3(.15, 1.1, .26), "826549").rotation.z = (
+				rng.randf_range(-.23, .23)
 			)
-	solid(p + Vector3(-6, 0.57, 0.5), Vector3(0.14, 0.15, 5.6), "795d44")
 	for j in 4:
 		Art.piece(
 			self,
@@ -282,8 +325,8 @@ func streetscape():
 	batch.use_colors = true
 	var blade = PrismMesh.new()
 	blade.size = Vector3(.047, 1, .022)
-	var leaf = StandardMaterial3D.new()
-	leaf.vertex_color_use_as_albedo = true
+	var leaf = ShaderMaterial.new()
+	leaf.shader = preload("res://sawgrass.gdshader")
 	blade.material = leaf
 	batch.mesh = blade
 	batch.instance_count = 7200
@@ -325,3 +368,48 @@ func tree_line():
 	for i in 38:
 		var p = Vector3(i * 2.87 - 53, 1.4, 49)
 		Art.piece(self, p, Vector3(4.3, random.randf_range(2, 6), 3.2), "4e6236", "egg").material_override = canopy
+
+
+func break_near(pos, aim):
+	for post in mailboxes:
+		var v = post.position - pos
+		if post.freeze and v.length() < 1.65 and v.normalized().dot(aim) > .48:
+			post.freeze = false
+			post.apply_central_impulse(aim * 31 + Vector3.UP * 12)
+			post.apply_torque_impulse(Vector3(1, 1, 2))
+			return true
+	for i in fences.size():
+		if i in broken:
+			continue
+		var delta = fences[i].position - pos
+		if abs(delta.z) < 3 and abs(delta.x) < 1.6 and delta.x * aim.x > .2 and abs(delta.y) < 1:
+			break_fence(i)
+			return true
+	return false
+
+
+func break_fence(index, notify = true):
+	if index in broken:
+		return
+	broken.append(index)
+	var rail = fences[index]
+	rail.collision_layer = 0
+	rail.hide()
+	for j in range(-2, 3):
+		var point = rail.position + Vector3(0, 0, j)
+		grid.set_point_solid(Vector2i(roundi(point.x), roundi(point.z)), false)
+		if not notify:
+			continue
+		var plank = RigidBody3D.new()
+		add_child(plank)
+		plank.position = point
+		plank.collision_layer = 4
+		plank.collision_mask = 1
+		var size = Vector3(.13, 1, .21)
+		Art.box(plank, Vector3.ZERO, size)
+		Art.piece(plank, Vector3.ZERO, size, "826549")
+		plank.linear_velocity = Vector3(2, 2 + j * .3, j)
+		plank.angular_velocity = Vector3(1, j, 4)
+		get_tree().create_timer(8).timeout.connect(plank.queue_free)
+	if notify:
+		fence_broken.emit()

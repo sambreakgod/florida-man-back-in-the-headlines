@@ -1,4 +1,5 @@
 shader_type spatial;
+uniform float wetness=0.;
 uniform sampler2D grit : repeat_enable,filter_linear_mipmap;
 void fragment(){
  vec2 p=UV-vec2(.5);
@@ -13,5 +14,8 @@ void fragment(){
  earth*=.63+fine*.57+pebbles*.20;
  earth*=1.-groove*(.18+.04*sin(metres.x*90.));
  ALBEDO=mix(earth,vec3(.106,.114,.044),smoothstep(2.84,3.56,rim));
- ROUGHNESS=.94;
+ float puddle=wetness*smoothstep(.43,.81,sand+groove*.24);
+ ALBEDO*=1.-puddle*.39;
+ METALLIC=.23*puddle;
+ ROUGHNESS=.94-.84*puddle;
 }

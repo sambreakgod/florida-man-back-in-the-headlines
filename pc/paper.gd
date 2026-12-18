@@ -1,5 +1,74 @@
 extends RefCounted
 const STORIES = {
+	"parcel":
+	[
+		"Florida Man delivers box to shop that sold it",
+		"Creek Mart confirmed the box was empty. Jimmy billed the store for handling."
+	],
+	"express":
+	[
+		"Florida Man finishes bus route without bus",
+		"Three stops, no passengers and a van full of warm coleslaw. The county called it a record."
+	],
+	"deposit":
+	[
+		"Florida Man mails letter to swamp",
+		"A turtle has signed for the delivery. A reply is expected in three to five wet seasons."
+	],
+	"mayor":
+	[
+		"Florida Man meets five people, declares mandate",
+		"Two residents remember the conversation. The others are checking their doorbell footage."
+	],
+	"storm":
+	[
+		"Florida Man tries to jump over thunderstorm",
+		"Witnesses say he cleared a puddle. Jimmy is appealing the measurement."
+	],
+	"bar":
+	[
+		"Florida Man checks if last call is legally binding",
+		"The Sinkhole turned its lights off. Jimmy took that as a request for silence."
+	],
+	"junk":
+	[
+		"Florida Man tours scrapyard looking for new car",
+		"Every vehicle on the lot came with free air conditioning through the floor."
+	],
+	"bog":
+	[
+		"Florida Man auditions for role of marsh grass",
+		"Judges praised his stillness. The mosquitoes requested an encore."
+	],
+	"reverse":
+	["Florida Man backs up to save mileage", "His odometer has filed a complaint with the county."],
+	"speed":
+	[
+		"Florida Man sets local record in used sedan",
+		"The speed trial ended when a receipt blew out of the glove box."
+	],
+	"chair":
+	[
+		"Florida Man brings own seat to checkout",
+		"Management insists the express line is still faster standing up."
+	],
+	"bin":
+	[
+		"Florida Man delivers evidence in wheelie bin",
+		"The sheriff thanked Jimmy for sorting the recycling and declined to open the lid."
+	],
+	"runner":
+	["Florida Man outruns own fitness tracker", "The tracker was still charging in the kitchen."],
+	"fence":
+	[
+		"Florida Man opens new gate with no hinges",
+		"The park manager says a shortcut now connects two identical lawns."
+	],
+	"escape":
+	[
+		"Florida Man loses sheriff, finds self",
+		"Deputies called off the search after a lengthy investigation of a suspicious hedge."
+	],
 	"pool":
 	[
 		"Florida Man wins first traffic cone diving title",

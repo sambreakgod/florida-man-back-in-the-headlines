@@ -1,5 +1,6 @@
 extends Node3D
 signal knocked_down(seconds)
+var tumble = preload("res://tumble.gd").new()
 var shirt = "e3d8b9"
 var flesh = "c28a66"
 var hat = "744637"
@@ -97,11 +98,17 @@ func _ready():
 		if style == "Sheriff Ray":
 			Art.piece(head, Vector3(0, .165, -.05), Vector3(.34, .018, .36), hat, "tube")
 		if style == "Jimmy":
+			Art.piece(head, Vector3(0, .054, -.118), Vector3(.115, .073, .047), "573e30", "egg")
+			Art.piece(head, Vector3(0, .072, -.143), Vector3(.062, .014, .012), "402822", "egg")
+			for x in [-.019, -.009, .012, .022]:
+				Art.piece(head, Vector3(x, .074, -.149), Vector3(.008, .007, .004), "cabf9b")
+		if style == "Jimmy":
 			Art.piece(head, Vector3(0, .082, .039), Vector3(.157, .134, .082), hair, "egg")
 
 
 func play(clip, seconds):
 	if clip == "fall":
+		tumble.begin(self, global_basis.inverse() * get_parent().velocity)
 		knocked_down.emit(seconds)
 	action = clip
 	remaining = seconds
@@ -126,7 +133,7 @@ func animate(dt, speed, air = false, duck = false, holding = false):
 	crouch = move_toward(crouch, 1 if duck else 0, dt * 6)
 	carry = move_toward(carry, 1 if holding else 0, dt * 6)
 	var bend = crouch * .91 + landing * .35
-	var fall = clamp(min(progress * 5, (1 - progress) * 3), 0, 1) if action == "fall" else 0
+	var fall = action == "fall" and remaining > 0
 	var lean = -.19 * stride - .41 * bend + sin(breath) * .015
 	if action == "hit":
 		lean += hit * .63
@@ -138,12 +145,12 @@ func animate(dt, speed, air = false, duck = false, holding = false):
 			ORIGINS[0]
 			+ Vector3(
 				.018 * sin(phase) * stride,
-				cos(phase * 2) * .027 * stride - .31 * crouch - .08 * landing - fall * .72,
+				cos(phase * 2) * .027 * stride - .31 * crouch - .08 * landing,
 				0
 			)
 		)
 	)
-	pose(0, fall * 1.53, -.11 * sin(phase) * stride)
+	pose(0, 0, -.11 * sin(phase) * stride)
 	pose(1, lean, .26 * sin(phase) * stride + (.48 * hit if action == "punch" else 0))
 	pose(2, -lean * .65, -.15 * sin(phase) * stride + .11 * sin(breath * .4))
 	for i in 2:
@@ -162,3 +169,6 @@ func animate(dt, speed, air = false, duck = false, holding = false):
 			(2 * i - 1) * (.03 + .16 * float(air))
 		)
 		pose(index + 1, (.14 + .67 * stride + .32 * carry) * (1 - punch))
+
+	if fall:
+		tumble.solve(self, dt, smoothstep(0, .12, progress) * (1 - smoothstep(.63, 1, progress)))

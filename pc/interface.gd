@@ -13,6 +13,9 @@ var objective
 var stats
 var tutorial
 var bearing
+var radar
+var details
+var sheet = 0
 var heat
 var message_time = 0.0
 var waiting = ""
@@ -29,6 +32,11 @@ func _ready():
 	sans.font_weight = 700
 	hud = Control.new()
 	add_child(hud)
+	radar = preload("res://radar.gd").new()
+	radar.game = game
+	hud.add_child(radar)
+	radar.position = Vector2(1023, 455)
+	details = label(hud, "", 1015, 400, 16, AMBER)
 	rect(hud, 28, 26, 625, 84, Color("10292aed"))
 	rect(hud, 28, 26, 5, 84, AMBER)
 	objective = label(hud, "", 49, 36, 18)
@@ -109,7 +117,7 @@ func home():
 	label(panel, "B R E A K G O D    /    S T U D I O S", 76, 64, 15, AMBER)
 	label(panel, "FLORIDA", 68, 114, 96, CREAM, serif)
 	label(panel, "MAN", 68, 214, 106, AMBER, serif)
-	label(panel, "GATOR CREEK     •     PHASE 2", 78, 363, 17)
+	label(panel, "GATOR CREEK     •     PHASE 3", 78, 363, 17)
 	button("New Game", 78, 435, new_game).grab_focus()
 	button("Continue", 78, 487, func(): game.start(true)).disabled = not FileAccess.file_exists(
 		game.SAVE
@@ -150,7 +158,8 @@ func pause_game():
 	)
 	button("Scrapbook", 80, 360, book)
 	button("Settings", 80, 415, settings)
-	button("Save & quit", 80, 470, quit)
+	button("Waypoints   /   M", 80, 470, destinations)
+	button("Save & quit", 80, 525, quit)
 
 
 func quit():
@@ -179,7 +188,13 @@ func _input(event):
 		or (event is InputEventJoypadButton and event.button_index == JOY_BUTTON_START)
 	)
 	if waiting != "":
-		if cancel:
+		if (
+			cancel
+			or (
+				event is InputEventKey
+				and (event.keycode in Controls.ARROWS.values() or event.keycode == KEY_M)
+			)
+		):
 			settings()
 		elif (
 			event is InputEventKey
@@ -196,6 +211,11 @@ func _input(event):
 		else:
 			back()
 		get_viewport().set_input_as_handled()
+	elif game.player and event is InputEventKey and event.keycode == KEY_M:
+		if page == "":
+			destinations()
+		elif page == "map":
+			resume()
 	elif game.player and event.is_action_pressed("book"):
 		if page == "":
 			book()
@@ -290,26 +310,84 @@ func rebind(a):
 
 func book():
 	begin("book")
-	label(panel, "The Scrapbook", 76, 44, 60, CREAM, serif)
+	var season = game.season
+	var winner = season.rank_place() == 1
+	label(panel, "Florida Man of the Year" if winner else "The Scrapbook", 76, 37, 50, CREAM, serif)
 	label(
 		panel,
-		"%d  /  %d     •     ROAD TO FLORIDA MAN OF THE YEAR" % [game.articles.size(), NEWS.size()],
+		(
+			"%d / %d STORIES    •    FAME  %d    •    LOCAL REP  %+d"
+			% [game.articles.size(), NEWS.size(), season.fame(), season.reputation]
+		),
 		80,
-		136,
+		122,
 		17,
 		AMBER
 	)
-	var i = 0
-	for id in game.articles:
-		button(NEWS[id][0], 80, 213 + i * 57, func(): reveal(id, true), 1010)
-		i += 1
-	if not i:
+	var count = maxi(1, ceili(game.articles.size() / 7.0))
+	sheet = clampi(sheet, 0, count - 1)
+	for i in range(sheet * 7, mini(sheet * 7 + 7, game.articles.size())):
+		var id = game.articles[i]
+		button(NEWS[id][0], 80, 172 + (i % 7) * 55, func(): reveal(id, true), 773)
+	if game.articles.is_empty():
 		label(panel, "No clippings yet. Go talk to Burt.", 80, 255, 22)
-	button("Return to park", 80, 615, resume).grab_focus()
+	label(panel, "COUNTY STANDINGS", 905, 166, 19, AMBER)
+	var scores = season.SCORES.duplicate()
+	scores.Jimmy = season.fame()
+	var names = scores.keys()
+	names.sort_custom(
+		func(a, b):
+			return (
+				scores[a] > scores[b] or (scores[a] == scores[b] and a == "Jimmy" and b != "Jimmy")
+			)
+	)
+	for i in names.size():
+		var who = names[i]
+		label(
+			panel,
+			"%d   %s" % [i + 1, who],
+			908,
+			210 + i * 47,
+			20,
+			AMBER if who == "Jimmy" else CREAM
+		)
+		label(panel, str(scores[who]), 1120, 210 + i * 47, 20)
+	button("Previous", 80, 575, flip.bind(-1), 162).disabled = sheet == 0
+	label(panel, "%d / %d" % [sheet + 1, count], 265, 585, 18)
+	button("Next", 336, 575, flip.bind(1), 152).disabled = sheet == count - 1
+	button("Return to park", 80, 638, resume).grab_focus()
+
+
+func destinations():
+	begin("map")
+	label(panel, "Gator Creek", 78, 50, 56, CREAM, serif)
+	label(panel, "Choose a waypoint    /    Gold ring marks your destination", 80, 134, 19, AMBER)
+	var season = game.season
+	var i = 0
+	for place in season.PLACES:
+		var distance = game.player.position.distance_to(season.PLACES[place])
+		var b = button(
+			"%s     %d m" % [place, distance],
+			80 + 380 * (i / 4),
+			210 + (i % 4) * 65,
+			travel.bind(place)
+		)
+		if i == 0:
+			b.grab_focus()
+		i += 1
+	button("Track mission", 80, 506, travel.bind(""))
+	button("Back", 80, 580, resume)
+	var big = preload("res://radar.gd").new()
+	big.game = game
+	panel.add_child(big)
+	big.position = Vector2(850, 200)
+	big.scale = Vector2.ONE * 1.55
 
 
 func reveal(id, reading = false):
 	begin("article" if reading else "reveal")
+	if not reading:
+		sheet = (game.articles.size() - 1) / 7
 	var paper = rect(panel, 211, 73, 858, 556, Color("efe4c8"))
 	paper.pivot_offset = paper.size / 2
 	label(paper, "The Gator Creek Gazette", 42, 23, 57, INK, serif)
@@ -336,11 +414,31 @@ func reveal(id, reading = false):
 	button("Back" if reading else "Keep clipping", 464, 648, back).grab_focus()
 	paper.scale = Vector2.ONE * 0.16
 	paper.rotation = -1.2
+	label(
+		panel,
+		"COUNTY RANK  #%d    •    %d FAME" % [game.season.rank_place(), game.season.fame()],
+		452,
+		14,
+		18,
+		AMBER
+	)
 	var tween = create_tween().set_parallel()
 	tween.tween_property(paper, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(
 		Tween.EASE_OUT
 	)
-	tween.tween_property(paper, "rotation", -0.026, 0.39)
+	tween.tween_property(paper, "rotation", -.026, .39)
+	var stamp = label(
+		paper, "#%02d  •  FILED" % (game.articles.find(id) + 1), 628, 504, 18, Color("933526")
+	)
+	stamp.pivot_offset = Vector2(83, 14)
+	stamp.scale = Vector2.ZERO
+	(
+		create_tween()
+		. tween_property(stamp, "scale", Vector2.ONE, .19)
+		. set_delay(.4)
+		. set_trans(Tween.TRANS_BACK)
+		. set_ease(Tween.EASE_OUT)
+	)
 
 
 func _process(dt):
@@ -350,7 +448,7 @@ func _process(dt):
 	tutorial.text = ""
 	if game.clock < 18 and game.stage == 0:
 		tutorial.text = (
-			"Move  %s %s %s %s    /    Mouse to look    /    %s  Sprint    /    Esc  Pause"
+			"Walk  ↑ ↓ ← →    /    Jog  %s %s %s %s    /    Mouse to look    /    %s  Sprint    /    Esc  Pause"
 			% [
 				Controls.hint("forward"),
 				Controls.hint("left"),
@@ -374,6 +472,20 @@ func _process(dt):
 	)
 	if game.pool.active:
 		objective.text = "THE GATOR CREEK OPEN\n" + game.pool.objective
+	if game.season.title != "":
+		objective.text = game.season.title + "\n" + game.season.instruction
+	radar.queue_redraw()
+	var hour = game.weather.hour
+	details.text = (
+		"%02d:%02d   /   %s   /   M  MAP\nFAME  %d     •     RANK  #%d"
+		% [
+			int(hour),
+			int(hour * 60) % 60,
+			"STORM" if game.weather.storm else ("NIGHT" if game.weather.night else "CLEAR"),
+			game.season.fame(),
+			game.season.rank_place()
+		]
+	)
 	bearing.text = ""
 	if game.marker.visible:
 		var offset = p.pivot.global_basis.inverse() * (game.marker.position - p.position)
@@ -391,8 +503,9 @@ func _process(dt):
 	prompt.text = ""
 	if p.vehicle:
 		prompt.text = (
-			"Pickup   •   %d km/h    /    Damage %d%%    /    %s  Brake    %s  Exit"
+			"%s   •   %d km/h    /    Damage %d%%    /    %s  Brake    %s  Exit"
 			% [
+				p.vehicle.model.capitalize(),
 				abs(p.vehicle.speed) * 3.6,
 				p.vehicle.damage,
 				Controls.hint("jump"),
@@ -405,3 +518,13 @@ func _process(dt):
 		)
 	elif p.target:
 		prompt.text = Controls.hint("use") + "   " + p.target.prompt()
+
+
+func flip(delta):
+	sheet += delta
+	book()
+
+
+func travel(place):
+	game.season.waypoint = place
+	resume()

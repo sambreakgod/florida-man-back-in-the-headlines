@@ -18,6 +18,10 @@ var balance = preload("res://balance.gd").new()
 var park
 var player
 var truck
+var fleet = []
+var season = preload("res://season.gd").new()
+var weather
+var backup
 var sheriff
 var residents = []
 var props = []
@@ -27,6 +31,8 @@ var stage = 0
 var articles = []
 var clock = 0.0
 var stars = 0
+var combo_until = -1.0
+var last_alert = -10.0
 var seen = false
 var last_seen = Vector3.ZERO
 var search = 0.0
@@ -62,6 +68,16 @@ func start(resume):
 	truck.position = Vector3(6, 0.1, 7)
 	truck.rotation.y = -PI / 2
 	add_child(truck)
+	fleet.append(truck)
+	for spec in [["van", 27, -21], ["sedan", 22, 33]]:
+		var car = preload("res://truck.tscn").instantiate()
+		car.game = self
+		car.model = spec[0]
+		car.position = Vector3(spec[1], .1, spec[2])
+		car.rotation.y = PI
+		fleet.append(car)
+		add_child(car)
+	park.fence_broken.connect(on_breach)
 	for row in CAST:
 		var actor = preload("res://resident.tscn").instantiate()
 		actor.game = self
@@ -73,6 +89,13 @@ func start(resume):
 		residents.append(actor)
 		add_child(actor)
 	sheriff = residents.back()
+	backup = preload("res://resident.tscn").instantiate()
+	backup.game = self
+	backup.deputy = true
+	backup.title = "Deputy Jo"
+	backup.position = Vector3(31, .1, 33)
+	add_child(backup)
+	residents.append(backup)
 	for row in [
 		["flamingo", 0, 4],
 		["chair", 2, 4],
@@ -81,7 +104,7 @@ func start(resume):
 		["trolley", 9, 4],
 		["tyre", -3, 7],
 		["bottle", 3, 4],
-		["cone", 10, 4],
+		["cone", 11.5, 4],
 		["bin", 32, 2],
 		["chair", 34, 20],
 		["flamingo", 15, 11],
@@ -100,6 +123,10 @@ func start(resume):
 	pool.setup(self)
 	marker = Art.sign(self, Vector3.ZERO, "", 0.006)
 	marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	weather = preload("res://weather.gd").new()
+	add_child(weather)
+	weather.setup(self)
+	season.setup(self)
 	if resume:
 		restore()
 	ui.resume()
@@ -149,11 +176,20 @@ func _physics_process(dt):
 		):
 			reset_bird()
 	pool.advance(dt)
+	weather.advance(dt)
+	season.advance(dt)
+	season.show_waypoint()
 	if stars:
 		seen = (
 			sheriff.position.distance_to(player.position) < 24
 			and clear_line(sheriff.position, player.position)
 		)
+		if (
+			stars >= 2
+			and backup.position.distance_to(player.position) < 22
+			and clear_line(backup.position, player.position)
+		):
+			seen = true
 		if seen:
 			last_seen = player.position
 			search = balance.search_seconds
@@ -162,6 +198,7 @@ func _physics_process(dt):
 			if search <= 0:
 				stars = 0
 				say("The sheriff lost your trail.")
+				season.record("escape")
 
 
 func reset_bird():
@@ -176,10 +213,10 @@ func reset_bird():
 func nearest():
 	var best
 	var score = 2.65
-	for item in residents + props + [truck]:
+	for item in residents + props + fleet:
 		var delta = item.position - player.position
-		if item == truck:
-			delta -= truck.basis.z * clamp(delta.dot(truck.basis.z), -1.9, 1.9)
+		if item in fleet:
+			delta -= item.basis.z * clamp(delta.dot(item.basis.z), -1.9, 1.9)
 		delta.y = 0
 		var dot = delta.normalized().dot(-player.pivot.basis.z)
 		var cost = delta.length() + 0.9 * (1 - dot)
@@ -208,12 +245,15 @@ func chat(actor, line):
 		stage = 1
 		reset_bird()
 		save_game()
+	season.visit(actor)
 	say(actor.title + "   /   " + line, 6)
 
 
 func thrown(prop):
 	audio.cue("launch")
 	pool.launch(prop)
+	if prop == season.bottle and "express" in articles:
+		season.flight = 3
 	if prop == bird and stage == 2:
 		flying = true
 		flight = 0
@@ -222,6 +262,9 @@ func thrown(prop):
 
 
 func strike(attack, direction):
+	if park.break_near(player.position, direction):
+		audio.cue("thump")
+		return
 	for actor in residents + props:
 		var offset = actor.position - player.position
 		if (
@@ -231,7 +274,11 @@ func strike(attack, direction):
 		):
 			audio.cue("thump")
 			if actor in residents:
-				actor.react(player.position, 35 if attack == "kick" else 22)
+				var finisher = clock < combo_until and attack == "kick"
+				actor.react(player.position, 48 if finisher else (35 if attack == "kick" else 22))
+				combo_until = clock + .98 if attack == "punch" else -1.0
+				if finisher:
+					say("ONE-TWO   /   Jimmy’s Sunday special")
 				disturb(actor)
 			else:
 				actor.apply_central_impulse((direction + Vector3.UP * 0.35) * 18)
@@ -256,16 +303,24 @@ func impact(actor, prop):
 		unlock("hit")
 
 
-func crash(body):
+func on_breach():
+	audio.cue("thump")
+	alert(player.position)
+	season.record("fence")
+
+
+func crash(body, car):
 	audio.cue("thump")
 	if body in residents:
-		body.react(truck.position, 48)
-	alert(truck.position)
+		body.react(car.position, 48)
+	alert(car.position)
 	unlock("crash")
 
 
 func alert(point):
-	stars = 1
+	stars = min(3, stars + 1) if stars > 0 and clock - last_alert > 1.5 else max(1, stars)
+	last_alert = clock
+	season.reputation = max(-50, season.reputation - 2)
 	search = balance.search_seconds
 	last_seen = point
 	sheriff.repath = 0
@@ -281,7 +336,7 @@ func arrest():
 
 func respawn():
 	if player.vehicle:
-		truck.exit(true)
+		player.vehicle.exit(true)
 	player.release(false)
 	player.position = Vector3(0, 0.12, 0)
 	player.health = 100
@@ -316,7 +371,13 @@ func save_game():
 		["yaw", player.yaw],
 		["health", player.health],
 		["truck", truck.transform],
-		["damage", truck.damage]
+		["damage", truck.damage],
+		["cars", [[fleet[1].transform, fleet[1].damage], [fleet[2].transform, fleet[2].damage]]],
+		["friends", season.friends],
+		["reputation", season.reputation],
+		["route", season.route],
+		["hour", weather.hour],
+		["broken", park.broken]
 	]:
 		data.set_value("park", pair[0], pair[1])
 	if data.save(SAVE) != OK:
@@ -338,3 +399,14 @@ func restore():
 	player.health = data.get_value("park", "health", 100)
 	truck.transform = data.get_value("park", "truck", truck.transform)
 	truck.damage = data.get_value("park", "damage", 0)
+
+	season.friends = data.get_value("park", "friends", [])
+	season.reputation = data.get_value("park", "reputation", 0)
+	season.route = clampi(data.get_value("park", "route", 0), 0, 2)
+	weather.hour = data.get_value("park", "hour", 7.2)
+	for index in data.get_value("park", "broken", []):
+		park.break_fence(index, false)
+	var cars = data.get_value("park", "cars", [])
+	for i in cars.size():
+		fleet[i + 1].transform = cars[i][0]
+		fleet[i + 1].damage = cars[i][1]

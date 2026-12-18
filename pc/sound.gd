@@ -12,7 +12,7 @@ var volume = 1.0
 
 func _ready():
 	random.seed = 12345
-	for key in ["step", "launch", "thump", "press", "splash", "motor"]:
+	for key in ["step", "launch", "thump", "press", "splash", "motor", "thunder"]:
 		clips[key] = synth(key)
 	for i in 5:
 		var speaker = AudioStreamPlayer.new()
@@ -37,6 +37,8 @@ func synth(key):
 		noise = lerpf(noise, random.randf_range(-1, 1), .32)
 		var value = 0.0
 		match key:
+			"thunder":
+				value = (noise * .44 + .36 * sin(TAU * 44 * t)) * exp(-5 * t)
 			"step":
 				value = (.34 * sin(TAU * 83 * t) + noise) * exp(-27 * t)
 			"launch":

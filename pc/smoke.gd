@@ -53,7 +53,7 @@ func _ready():
 		"skeleton skin bindings"
 	)
 	check(
-		game.audio.clips.size() == 6 and game.audio.clips.motor.get_length() >= .99,
+		game.audio.clips.size() == 7 and game.audio.clips.motor.get_length() >= .99,
 		"sound generation"
 	)
 	await snap("home")
@@ -205,5 +205,189 @@ func _ready():
 	game.start(true)
 	await ticks(5)
 	check(not game.pool.active and game.articles.size() == 7, "persist seventh story")
+	await phase_three()
 	print(failed, " failed")
 	get_tree().quit(1 if failed else 0)
+
+
+func arrow(code):
+	var event = InputEventKey.new()
+	event.keycode = code
+	event.physical_keycode = code
+	event.pressed = true
+	Input.parse_input_event(event)
+	await ticks(15)
+	var v = game.player.velocity
+	event = event.duplicate()
+	event.pressed = false
+	Input.parse_input_event(event)
+	await ticks(8)
+	return v
+
+
+func phase_three():
+	var p = game.player
+	var s = game.season
+	p.position = Vector3(0, .1, 0)
+	p.yaw = 0
+	p.pivot.rotation.y = 0
+	await ticks(10)
+	for code in [KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT]:
+		var actual = await arrow(code)
+		var expected = {
+			KEY_UP: Vector3.FORWARD,
+			KEY_DOWN: Vector3.BACK,
+			KEY_LEFT: Vector3.LEFT,
+			KEY_RIGHT: Vector3.RIGHT
+		}[code]
+		check(
+			actual.dot(expected) > 1.2 and actual.length() < 2.1,
+			"arrow walks " + OS.get_keycode_string(code)
+		)
+	game.ui.destinations()
+	game.ui.travel("Mart")
+	await ticks(3)
+	check(game.marker.text.contains("MART"), "map waypoint")
+	game.ui.travel("")
+	p.position = Vector3(-2, .1, 5.3)
+	await ticks(5)
+	await tap("use")
+	check(p.carried == s.parcel, "pick up delivery")
+	p.position = Vector3(32, .1, 2)
+	s.parcel.position = p.position + Vector3(0, 1, -1)
+	await ticks(18)
+	await tap("use")
+	await ticks(65)
+	check("parcel" in game.articles, "deliver box")
+	game.ui.resume()
+	var van = game.fleet[1]
+	p.position = van.position + Vector3.RIGHT * 1.65
+	await ticks(5)
+	await tap("use")
+	check(p.vehicle == van, "enter van")
+	await tap("forward", 355)
+	check("express" in game.articles, "drive van through three gates")
+	game.ui.resume()
+	game.respawn()
+	p.position = Vector3(3, .1, 5.25)
+	p.yaw = 0
+	p.pivot.rotation.y = 0
+	p.pitch = -.22
+	await ticks(10)
+	await tap("use")
+	check(p.carried == s.bottle, "collect mission bottle")
+	p.position = Vector3(-20, .1, 30)
+	p.yaw = PI
+	p.pivot.rotation.y = PI
+	s.bottle.position = Vector3(-20, 1.2, 31)
+	await ticks(25)
+	await tap("toss")
+	await ticks(105)
+	check("deposit" in game.articles, "swamp delivery")
+	game.ui.resume()
+	p.position = Vector3(-5, .1, 0)
+	p.pivot.rotation.y = PI / 2
+	p.yaw = PI / 2
+	await tap("kick")
+	await ticks(24)
+	check("fence" in game.articles and game.park.broken.size() == 1, "shatter fence")
+	game.ui.resume()
+	game.respawn()
+	p.position = Vector3(0, .1, 7)
+	game.weather.hour = 13.5
+	await ticks(5)
+	await tap("jump")
+	check(game.weather.rain.emitting and "storm" in game.articles, "storm jump")
+	game.ui.resume()
+	game.weather.hour = 22.5
+	p.position = s.PLACES.Bar
+	await ticks(3)
+	check(game.weather.night and "bar" in game.articles, "night visit")
+	game.ui.resume()
+	await snap("night")
+	p.position = Vector3(0, .1, 6)
+	game.weather.hour = 8
+	var victim = game.residents[0]
+	victim.hp = 80
+	victim.position = Vector3(0, .1, 7.5)
+	victim.react(p.position, 48)
+	await ticks(46)
+	check(victim.skin.rig.get_bone_pose_position(0).y < .55, "ragdoll reaches ground")
+	await ticks(105)
+	check(victim.skin.rig.get_bone_pose_position(0).y > .78, "recover from knockdown")
+	game.ui.book()
+	await snap("standings")
+	game.ui.flip(-1)
+	check(game.ui.sheet == 0, "scrapbook pagination")
+	game.ui.resume()
+	game.alert(p.position)
+	game.last_alert -= 2
+	game.alert(p.position)
+	game.last_alert -= 2
+	game.alert(p.position)
+	await ticks(3)
+	check(game.stars == 3 and game.backup.state in ["chase", "inspect"], "backup and escalation")
+	game.respawn()
+	check(s.rank_place() <= 3, "fame standings")
+	for actor in game.residents:
+		if not actor.deputy:
+			actor.interact(p)
+	await ticks(3)
+	check("mayor" in game.articles, "meet all five locals")
+	game.ui.resume()
+	p.position = s.PLACES.Scrap
+	await ticks(3)
+	check("junk" in game.articles, "scrap yard visit")
+	game.ui.resume()
+	p.position = Vector3(-22, .1, 43)
+	await tap("duck", 5)
+	check("bog" in game.articles, "marsh camouflage")
+	game.ui.resume()
+	for pair in [[game.props[1], s.SHOP, "chair"], [game.props[3], s.PLACES.Sheriff, "bin"]]:
+		p.position = pair[1] + Vector3(0, .1, 1)
+		pair[0].position = p.position + Vector3(0, 1, -1)
+		pair[0].interact(p)
+		await ticks(3)
+		check(pair[2] in game.articles, "carry " + pair[2] + " to landmark")
+		game.ui.resume()
+		p.release(false)
+	var sedan = game.fleet[2]
+	sedan.position = Vector3(4, .1, 33)
+	sedan.rotation.y = -PI / 2
+	sedan.interact(p)
+	await tap("back", 55)
+	check("reverse" in game.articles, "reverse clipping")
+	game.ui.resume()
+	await tap("forward", 165)
+	check("speed" in game.articles, "sedan speed clipping")
+	game.ui.resume()
+	game.respawn()
+	p.position = Vector3(-38, .1, -19)
+	p.pivot.rotation.y = -PI / 2
+	p.yaw = -PI / 2
+	Input.action_press("run")
+	await tap("forward", 210)
+	Input.action_release("run")
+	check("runner" in game.articles, "three-second sprint")
+	game.ui.resume()
+	game.alert(p.position)
+	p.position = Vector3(-47, .1, 48)
+	await ticks(760)
+	check("escape" in game.articles, "lose pursuit")
+	game.ui.resume()
+	check(game.articles.size() == 22 and s.rank_place() == 1, "all stories and annual title")
+	game.save_game()
+	game.queue_free()
+	await ticks(20)
+	game = preload("res://game.tscn").instantiate()
+	add_child(game)
+	game.start(true)
+	await ticks(5)
+	check(
+		(
+			game.articles.size() == 22
+			and game.park.broken.size() == 1
+			and game.season.rank_place() == 1
+		),
+		"reload phase three progress"
+	)

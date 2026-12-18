@@ -126,6 +126,7 @@ func solid(p, size, tint, block = true):
 	Art.box(body, Vector3.ZERO, size)
 	var part = Art.piece(body, Vector3.ZERO, size, tint)
 	if tint in SIDING:
+		body.set_meta("trailer",true)
 		var siding = ShaderMaterial.new()
 		siding.shader = preload("res://siding.gdshader")
 		siding.set_shader_parameter("grime", Art.grain)

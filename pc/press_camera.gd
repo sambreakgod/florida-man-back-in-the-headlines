@@ -58,6 +58,12 @@ func ready_to_shoot():
 func visit():
 	if not ready_to_shoot():
 		return
+	move_to_pier()
+	ui.resume()
+	open()
+
+
+func move_to_pier():
 	var p = game.player
 	p.position = FIELDS.BLIND + Vector3.UP * .13
 	p.velocity = Vector3.ZERO
@@ -65,8 +71,6 @@ func visit():
 	p.pitch = -.206
 	p.pivot.rotation.y = PI
 	p.arm.rotation.x = p.pitch
-	ui.resume()
-	open()
 
 
 func open():

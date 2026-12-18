@@ -8,6 +8,7 @@ var driver
 var speed = 0.0
 var damage = 0
 var wheels = []
+var air = 0.0
 
 
 func _ready():
@@ -22,6 +23,9 @@ func _ready():
 	lights.rotation.x = -.12
 	lights.visible = false
 	add_child(lights)
+	if model == "mower":
+		build_mower()
+		return
 	Art.box(self, Vector3(0, 0.76, 0), Vector3(2, 1.4, 4.6))
 	hood = Art.piece(
 		self,
@@ -67,13 +71,16 @@ func panel(x, y, z, w, h, d, tint):
 
 
 func prompt():
-	return "Drive " + model
+	return "Drive %s   ×%d" % [model, game.crazy.VEHICLES[model][0]]
 
 
 func interact(player):
 	driver = player
 	player.vehicle = self
-	player.skin.hide()
+	player.skin.visible = model == "mower"
+	if model == "mower":
+		player.skin.position.y = .23
+		player.skin.rotation.y = rotation.y
 	player.collision_layer = 0
 	player.target = null
 	player.yaw = rotation.y
@@ -81,7 +88,7 @@ func interact(player):
 
 
 func exit(force = false):
-	if abs(speed) > 1 and not force:
+	if (abs(speed) > 1 or air > 0) and not force:
 		game.say("Brake before getting out.")
 		return
 	for offset in [basis.x * 1.75, -basis.x * 1.75, basis.z * 3.25]:
@@ -91,6 +98,7 @@ func exit(force = false):
 		if force or get_world_3d().direct_space_state.intersect_shape(query).is_empty():
 			driver.position = position + offset + Vector3.UP * 0.12
 			driver.skin.show()
+			driver.skin.position.y = 0
 			driver.velocity = Vector3.ZERO
 			driver.vehicle = null
 			driver.collision_layer = 2
@@ -114,7 +122,7 @@ func _physics_process(dt):
 	var brake = Input.is_action_pressed("jump")
 	var limit = (
 		game.balance.top_speed
-		* {"pickup": 1.0, "van": .78, "sedan": 1.37}[model]
+		* {"pickup": 1.0, "van": .78, "sedan": 1.37, "mower": .8}[model]
 		* (1 - damage * .005)
 	)
 	speed = move_toward(
@@ -133,7 +141,20 @@ func _physics_process(dt):
 		w.rotate_x(-speed * dt / 0.42)
 	if abs(speed) > 1:
 		driver.yaw = lerp_angle(driver.yaw, rotation.y, dt * 2)
+	if model == "mower":
+		driver.skin.rotation.y = rotation.y
+	var start_z = position.z
 	var hit = move_and_collide(velocity * dt)
+	if start_z < 37.8 and position.z >= 37.8 and abs(position.x + 13) < 1.45 and velocity.z > 5:
+		air = .54
+		game.crazy.add("launch")
+	if air > 0:
+		air = maxf(0, air - dt)
+		position.y = .1 + 18 * air * (.54 - air)
+		if air == 0:
+			if position.distance_to(game.press.wildlife.animals.gator.global_position) < 1.85:
+				game.crazy.add("gator")
+			game.audio.cue("splash")
 	if hit:
 		var body = hit.get_collider()
 		if body.has_meta("fence") and abs(speed) > 3:
@@ -141,6 +162,8 @@ func _physics_process(dt):
 			speed *= .7
 			return
 		if body.has_meta("post"):
+			if abs(speed) > 3:
+				game.crazy.add("post")
 			body.freeze = false
 			body.apply_central_impulse(velocity * body.mass + Vector3.UP * 12)
 			body.apply_torque_impulse(Vector3(0, 2, 3))
@@ -151,3 +174,39 @@ func _physics_process(dt):
 			damage = min(100, damage + int(abs(speed) * 2))
 			game.crash(body, self)
 		speed *= -0.22
+
+
+func build_mower():
+	Art.box(self, Vector3(0, .54, 0), Vector3(1.2, 1, 1.92))
+	panel(0, .24, 0, 1.42, .21, 1.55, "433b32")
+	hood = Art.piece(self, Vector3(0, .73, -.61), Vector3(.82, .66, .86), "c99144")
+	var rng = RandomNumberGenerator.new()
+	rng.seed = 19
+	for n in 38:
+		var at = Vector3(rng.randf_range(-.46, .46), .51, rng.randf_range(-.46, .46))
+		var size = rng.randf_range(.08, .19)
+		Art.piece(hood, at, Vector3(size, .028, size * .78), "362317", "egg")
+		Art.piece(
+			hood,
+			at + Vector3(.018, .012, 0),
+			Vector3(size * .55, .019, size * .43),
+			"975329",
+			"egg"
+		)
+		Art.piece(
+			hood,
+			Vector3(.51 if n % 2 else -.51, at.x, at.z),
+			Vector3(.03, size, size),
+			"362317",
+			"egg"
+		)
+	panel(0, .7, -1.05, .67, .29, .04, "292d2a")
+	panel(0, .93, -1.05, .57, .11, .05, "fff0ad")
+	panel(0, .6, .53, .67, .18, .61, "292724")
+	panel(0, .88, .81, .67, .59, .13, "292724")
+	for side in [-1, 1]:
+		for end in [-1, 1]:
+			var w = Art.joint(self, Vector3(side * .54, .31, end * .61))
+			wheels.append(w)
+			Art.piece(w, Vector3.ZERO, Vector3(.62, .26, .62), "211f21", "tube").rotation.z = PI / 2
+			Art.piece(w, Vector3(side * .14, 0, 0), Vector3(.04, .36, .36), "b88739", "egg")

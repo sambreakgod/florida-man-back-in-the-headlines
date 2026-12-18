@@ -66,7 +66,7 @@ func react(source, damage = 0):
 		stun = 2.2 if hp <= 0 or damage >= 45 else 0.44
 		skin.play("fall" if stun > 1 else "hit", stun)
 	state = temper
-	if damage == 0 and not deputy and game.season.active:
+	if damage == 0 and not deputy:
 		state = ["report", "flee", temper].pick_random()
 		if game.season.reputation > 4:
 			state = "flee"
@@ -143,7 +143,7 @@ func _physics_process(dt):
 		else:
 			state = "idle"
 			timer = randf_range(2, 5)
-			if game.season.active and not deputy and game.weather.storm:
+			if not deputy and game.weather.storm:
 				state = "walk"
 				goal = home
 				timer = 7

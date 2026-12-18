@@ -20,6 +20,7 @@ var player
 var truck
 var fleet = []
 var season = preload("res://season.gd").new()
+var records = {}
 var press
 var weather
 var backup
@@ -28,7 +29,7 @@ var residents = []
 var props = []
 var audio = preload("res://sound.gd").new()
 var ui
-var stage = 0
+var crazy = preload("res://crazy.gd").new()
 var articles = []
 var clock = 0.0
 var stars = 0
@@ -70,7 +71,7 @@ func start(resume):
 	truck.rotation.y = -PI / 2
 	add_child(truck)
 	fleet.append(truck)
-	for spec in [["van", 27, -21], ["sedan", 22, 33]]:
+	for spec in [["van", 27, -21], ["sedan", 22, 33], ["mower", -13, 30]]:
 		var car = preload("res://truck.tscn").instantiate()
 		car.game = self
 		car.model = spec[0]
@@ -131,11 +132,12 @@ func start(resume):
 	press = preload("res://press_camera.gd").new()
 	add_child(press)
 	press.setup(self)
+	crazy.setup(self)
 	if resume:
 		restore()
 	ui.resume()
 	if not resume:
-		say("7:12 AM    /    Burt won Florida Man of the Month?! I want that title.", 6)
+		say("Free roam   /   Chain stunts for 12 seconds. Esc for wardrobe and mower.", 6)
 		save_game()
 
 
@@ -147,38 +149,21 @@ func _physics_process(dt):
 	autosave += dt
 	if autosave > 25:
 		save_game()
-	marker.visible = stage < 3
-	if stage == 0:
-		residents[0].timer = 5
-		marker.position = residents[0].position + Vector3.UP * 2.65
-		marker.text = "▼   MONTHLY CHAMP"
-	elif stage == 1 and player.carried != bird:
-		marker.position = bird.position + Vector3.UP
-		marker.text = "▼   BURT'S FLAMINGO"
-	else:
-		marker.position = Vector3(0, 1.45, 10)
-		marker.text = "▼   BURT'S YARD"
-	if stage in [1, 2]:
-		if player.carried == bird:
-			stage = 2
-		if flying:
-			flight += dt
-			if (
-				abs(bird.position.x) < 5.4
-				and bird.position.z >= 9.0
-				and bird.position.z <= 11.6
-				and bird.position.y < 3
-			):
-				stage = 3
-				flying = false
-				unlock("paradise")
-			elif flight > 3:
-				reset_bird()
-		elif (
-			player.carried != bird
-			and (stage == 2 or bird.position.distance_to(Vector3(0, 0.5, 4)) > 7)
+	crazy.advance(dt)
+	marker.hide()
+	if flying:
+		flight += dt
+		if (
+			abs(bird.position.x) < 5.4
+			and bird.position.z >= 9
+			and bird.position.z <= 11.6
+			and bird.position.y < 3
 		):
-			reset_bird()
+			flying = false
+			crazy.add("paradise")
+			unlock("paradise")
+		elif flight > 3:
+			flying = false
 	pool.advance(dt)
 	weather.advance(dt)
 	season.advance(dt)
@@ -202,16 +187,8 @@ func _physics_process(dt):
 			if search <= 0:
 				stars = 0
 				say("The sheriff lost your trail.")
+				crazy.add("escape")
 				season.record("escape")
-
-
-func reset_bird():
-	flying = false
-	stage = 1
-	bird.position = Vector3(0, 0.65, 4)
-	bird.rotation = Vector3.ZERO
-	bird.linear_velocity = Vector3.ZERO
-	bird.angular_velocity = Vector3.ZERO
 
 
 func nearest():
@@ -245,10 +222,6 @@ func say(message, seconds = 4):
 
 
 func chat(actor, line):
-	if actor == residents[0] and stage == 0:
-		stage = 1
-		reset_bird()
-		save_game()
 	season.visit(actor)
 	say(actor.title + "   /   " + line, 6)
 
@@ -256,9 +229,10 @@ func chat(actor, line):
 func thrown(prop):
 	audio.cue("launch")
 	pool.launch(prop)
-	if prop == season.bottle and "express" in articles:
+	crazy.add("throw", prop.kind)
+	if prop == season.bottle:
 		season.flight = 3
-	if prop == bird and stage == 2:
+	if prop == bird:
 		flying = true
 		flight = 0
 	if prop.kind in ["tyre", "trolley"]:
@@ -278,6 +252,7 @@ func strike(attack, direction):
 		):
 			audio.cue("thump")
 			if actor in residents:
+				crazy.add(attack)
 				var finisher = clock < combo_until and attack == "kick"
 				actor.react(player.position, 48 if finisher else (35 if attack == "kick" else 22))
 				combo_until = clock + .98 if attack == "punch" else -1.0
@@ -301,6 +276,7 @@ func disturb(victim):
 
 
 func impact(actor, prop):
+	crazy.add("hit")
 	actor.react(prop.position, int(clamp(prop.mass * 4, 10, 45)))
 	disturb(actor)
 	if prop != bird:
@@ -308,12 +284,14 @@ func impact(actor, prop):
 
 
 func on_breach():
+	crazy.add("fence")
 	audio.cue("thump")
 	alert(player.position)
 	season.record("fence")
 
 
 func crash(body, car):
+	crazy.collision(body)
 	audio.cue("thump")
 	if body in residents:
 		body.react(car.position, 48)
@@ -360,7 +338,8 @@ func unlock(id):
 	audio.cue("splash" if id == "pool" else "press")
 	articles.append(id)
 	save_game()
-	ui.reveal(id)
+	if id in press.shots or id in ["boot", "bass", "catfish"]:
+		ui.reveal(id)
 
 
 func save_game():
@@ -370,7 +349,9 @@ func save_game():
 	if player.vehicle:
 		location = Vector3.ZERO
 	for pair in [
-		["stage", min(stage, 1) if stage < 3 else 3],
+		["crazy", crazy.history],
+		["last", crazy.last],
+		["dress", crazy.dressed],
 		["articles", articles],
 		["position", location],
 		["yaw", player.yaw],
@@ -383,6 +364,7 @@ func save_game():
 		["route", season.route],
 		["hour", weather.hour],
 		["photos", press.shots],
+		["records", records],
 		["broken", park.broken]
 	]:
 		data.set_value("park", pair[0], pair[1])
@@ -395,8 +377,12 @@ func restore():
 	if data.load(SAVE) != OK:
 		say("Save unreadable. Starting fresh.")
 		return
+	records = data.get_value("park", "records", {})
 	press.shots = data.get_value("park", "photos", {})
-	stage = data.get_value("park", "stage", 0)
+	crazy.history = data.get_value("park", "crazy", [])
+	crazy.last = data.get_value("park", "last", {})
+	crazy.dressed = data.get_value("park", "dress", false)
+	crazy.dress.visible = crazy.dressed
 	articles = data.get_value("park", "articles", [])
 	player.position = data.get_value("park", "position", Vector3.ZERO)
 	player.yaw = data.get_value("park", "yaw", PI)

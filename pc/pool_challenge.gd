@@ -6,10 +6,8 @@ const RADIUS = 1.36
 var game
 var cone
 var remaining = 0.0
-var active = false
-var target
+var active = true
 var ring
-var objective = ""
 
 
 func setup(owner_game):
@@ -44,29 +42,22 @@ func launch(item):
 		remaining = 2.6
 
 
-func reset_cone():
+func reset_cone(missed = true):
 	remaining = 0
 	cone.linear_velocity = Vector3.ZERO
 	cone.angular_velocity = Vector3.ZERO
 	cone.rotation = Vector3.ZERO
 	cone.position = RACK
 	cone.sleeping = false
-	game.say("June   /   That's why we don't have a diving team. Try again.")
+	if missed:
+		game.say("June   /   That's why we don't have a diving team. Try again.")
 
 
 func advance(dt):
-	active = game.stage == 3 and not "pool" in game.articles
-	if not active:
-		return
 	var held = game.player.carried == cone
 	if held:
 		remaining = 0
-	target = RING if held or remaining > 0 else cone.position
-	objective = "Grab the cone behind Burt’s trailer."
-	if held:
-		objective = "Throw the cone into the floating ring."
 	if remaining > 0:
-		objective = "Wait for the splash…"
 		remaining -= dt
 		var delta = cone.position - RING
 		if (
@@ -75,15 +66,13 @@ func advance(dt):
 			and Vector2(delta.x, delta.z).length() < RADIUS - .12
 			and cone.linear_velocity.y < 0
 		):
-			active = false
 			remaining = 0
 			game.marker.visible = false
+			game.crazy.add("pool")
 			game.unlock("pool")
+			reset_cone(false)
 			return
 		if remaining <= 0:
 			reset_cone()
 	elif not held and (cone.position.distance_to(RACK) > 5 or cone.position.y < -.5):
 		reset_cone()
-	game.marker.visible = true
-	game.marker.text = "▼   BULLSEYE" if held or remaining > 0 else "▼   POOL CONE"
-	game.marker.position = target + Vector3.UP * 1.2

@@ -1,5 +1,10 @@
 extends RefCounted
 const STORIES = {
+	"pool":
+	[
+		"Florida Man wins first traffic cone diving title",
+		"Jimmy scored a perfect ten at the condemned pool. June insists the cone was the only contestant to respect the no swimming rule."
+	],
 	"paradise":
 	[
 		"Florida Man unseats local hero with flying flamingo",

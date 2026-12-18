@@ -21,6 +21,7 @@ var truck
 var sheriff
 var residents = []
 var props = []
+var audio = preload("res://sound.gd").new()
 var ui
 var stage = 0
 var articles = []
@@ -29,6 +30,7 @@ var stars = 0
 var seen = false
 var last_seen = Vector3.ZERO
 var search = 0.0
+var pool
 var bird
 var flying = false
 var flight = 0.0
@@ -37,6 +39,7 @@ var autosave = 0.0
 
 
 func _ready():
+	add_child(audio)
 	ui = preload("res://interface.tscn").instantiate()
 	ui.game = self
 	add_child(ui)
@@ -92,6 +95,9 @@ func start(resume):
 		props.append(prop)
 		add_child(prop)
 	bird = props[0]
+	pool = preload("res://pool_challenge.gd").new()
+	add_child(pool)
+	pool.setup(self)
 	marker = Art.sign(self, Vector3.ZERO, "", 0.006)
 	marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	if resume:
@@ -106,6 +112,7 @@ func _physics_process(dt):
 	if not player:
 		return
 	clock += dt
+	audio.update(player, dt)
 	autosave += dt
 	if autosave > 25:
 		save_game()
@@ -141,6 +148,7 @@ func _physics_process(dt):
 			and (stage == 2 or bird.position.distance_to(Vector3(0, 0.5, 4)) > 7)
 		):
 			reset_bird()
+	pool.advance(dt)
 	if stars:
 		seen = (
 			sheriff.position.distance_to(player.position) < 24
@@ -204,6 +212,8 @@ func chat(actor, line):
 
 
 func thrown(prop):
+	audio.cue("launch")
+	pool.launch(prop)
 	if prop == bird and stage == 2:
 		flying = true
 		flight = 0
@@ -219,6 +229,7 @@ func strike(attack, direction):
 			and offset.normalized().dot(direction) > 0.42
 			and clear_line(player.position, actor.position)
 		):
+			audio.cue("thump")
 			if actor in residents:
 				actor.react(player.position, 35 if attack == "kick" else 22)
 				disturb(actor)
@@ -246,6 +257,7 @@ func impact(actor, prop):
 
 
 func crash(body):
+	audio.cue("thump")
 	if body in residents:
 		body.react(truck.position, 48)
 	alert(truck.position)
@@ -285,6 +297,7 @@ func respawn():
 func unlock(id):
 	if articles.has(id):
 		return
+	audio.cue("splash" if id == "pool" else "press")
 	articles.append(id)
 	save_game()
 	ui.reveal(id)

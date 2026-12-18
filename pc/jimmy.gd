@@ -16,6 +16,7 @@ var exhausted = false
 var carried
 var vehicle
 var facing = Vector3.FORWARD
+var guide = preload("res://throw_guide.gd").new()
 var target
 var attack = ""
 var windup = 0.0
@@ -25,6 +26,7 @@ var cooldown = 0.0
 
 
 func _ready():
+	add_child(guide)
 	collision_layer = 2
 	collision_mask = 15
 	floor_snap_length = 0.32
@@ -55,6 +57,7 @@ func camera(dt):
 	if stick.length() > 0.18:
 		orbit(stick * dt * 2.6)
 	var smooth = 1 - exp(-19 * dt)
+	arm.position.x = lerpf(arm.position.x, .55 if carried else 0.0, smooth)
 	pivot.rotation.y = lerp_angle(pivot.rotation.y, yaw, smooth)
 	arm.rotation.x = lerp(arm.rotation.x, pitch, smooth)
 	pivot.position.y = lerp(
@@ -65,6 +68,7 @@ func camera(dt):
 
 func _physics_process(dt):
 	camera(dt)
+	guide.predict(self, carried, throw_direction())
 	if vehicle:
 		position = vehicle.position
 		if Input.is_action_just_pressed("use"):
@@ -166,11 +170,15 @@ func handle_actions():
 		skin.play(attack, cooldown)
 
 
+func throw_direction():
+	return (-arm.global_basis.z + Vector3.UP * .34).normalized()
+
+
 func release(toss):
 	if not carried:
 		return
-	var aim = -arm.global_basis.z
-	carried.release((aim + Vector3.UP * 0.34).normalized() if toss else Vector3.ZERO)
+	carried.release(throw_direction() if toss else Vector3.ZERO)
+	guide.hide()
 	if toss:
 		skin.play("throw", 0.42)
 		game.thrown(carried)

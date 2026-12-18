@@ -48,6 +48,14 @@ func _ready():
 	game.start(false)
 	var p = game.player
 	await ticks(10)
+	check(
+		p.skin.rig.get_bone_count() == 11 and p.skin.rig.get_child(0).skin.get_bind_count() == 11,
+		"skeleton skin bindings"
+	)
+	check(
+		game.audio.clips.size() == 6 and game.audio.clips.motor.get_length() >= .99,
+		"sound generation"
+	)
 	await snap("home")
 	await tap("forward", 41)
 	check(p.position.z > 1.5, "walk from bedroom")
@@ -156,6 +164,46 @@ func _ready():
 	await tap("use")
 	await tap("forward", 120)
 	check(game.truck.damage > 0 and "crash" in game.articles, "collision damage and article")
-	check(game.articles.size() == 6, "all six clippings")
+	check(game.articles.size() == 6, "six original clippings")
+	game.ui.resume()
+	game.respawn()
+	var pool = game.pool
+	check(pool.active, "pool challenge unlocked from checkpoint")
+	p.position = Vector3(5, .1, 18.24)
+	p.yaw = PI
+	p.pivot.rotation.y = PI
+	p.pitch = -.22
+	await ticks(25)
+	await tap("use")
+	await ticks(22)
+	check(p.carried == pool.cone and p.guide.visible, "carry competition cone with guide")
+	p.orbit(Vector2(PI * .5 / Controls.sensitivity, 0))
+	await ticks(25)
+	await tap("toss")
+	await ticks(182)
+	check(
+		pool.active and pool.cone.position.distance_to(pool.RACK) < .4, "miss returns cone to rack"
+	)
+	p.yaw = PI
+	await ticks(25)
+	await tap("use")
+	await tap("right", 31)
+	await ticks(22)
+	check(
+		p.guide.dots[0].visible and not p.guide.dots.back().visible, "throw guide stops at ground"
+	)
+	await snap("pool")
+	await tap("toss")
+	await ticks(90)
+	check("pool" in game.articles and game.ui.page == "reveal", "land cone inside ring")
+	game.ui.resume()
+	game.save_game()
+	game.queue_free()
+	await ticks(5)
+	game = preload("res://game.tscn").instantiate()
+	add_child(game)
+	game.start(true)
+	await ticks(5)
+	check(not game.pool.active and game.articles.size() == 7, "persist seventh story")
 	print(failed, " failed")
 	get_tree().quit(1 if failed else 0)

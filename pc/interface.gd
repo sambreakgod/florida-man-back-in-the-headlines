@@ -12,6 +12,7 @@ var prompt
 var objective
 var stats
 var tutorial
+var bearing
 var heat
 var message_time = 0.0
 var waiting = ""
@@ -31,6 +32,7 @@ func _ready():
 	rect(hud, 28, 26, 625, 84, Color("10292aed"))
 	rect(hud, 28, 26, 5, 84, AMBER)
 	objective = label(hud, "", 49, 36, 18)
+	bearing = label(hud, "", 46, 121, 18, AMBER)
 	stats = label(hud, "", 36, 655, 20)
 	tutorial = label(hud, "", 40, 510, 17)
 	heat = label(hud, "", 992, 30, 30, AMBER)
@@ -107,7 +109,7 @@ func home():
 	label(panel, "B R E A K G O D    /    S T U D I O S", 76, 64, 15, AMBER)
 	label(panel, "FLORIDA", 68, 114, 96, CREAM, serif)
 	label(panel, "MAN", 68, 214, 106, AMBER, serif)
-	label(panel, "GATOR CREEK     •     PC EDITION", 78, 363, 17)
+	label(panel, "GATOR CREEK     •     PHASE 2", 78, 363, 17)
 	button("New Game", 78, 435, new_game).grab_focus()
 	button("Continue", 78, 487, func(): game.start(true)).disabled = not FileAccess.file_exists(
 		game.SAVE
@@ -249,6 +251,7 @@ func settings():
 	for i in 3:
 		var size = [Vector2i(1280, 720), Vector2i(1600, 900), Vector2i(1920, 1080)][i]
 		button(str(size), 72, 275 + i * 55, func(): video("size", size))
+	button("Sound   /   %d%%" % (game.audio.volume * 100), 72, 515, volume)
 	button("Look speed   /   %.2f ×" % Controls.sensitivity, 72, 460, cycle)
 	label(panel, "Select an action, then press a key or button", 515, 95, 18)
 	var i = 0
@@ -262,6 +265,14 @@ func settings():
 		)
 		i += 1
 	button("Back", 72, 610, back)
+
+
+func volume():
+	game.audio.set_level(fmod(game.audio.volume + .25, 1.25))
+	Controls.prefs.set_value("sound", "volume", game.audio.volume)
+	Controls.save()
+	game.audio.cue("press")
+	settings()
 
 
 func cycle():
@@ -337,7 +348,7 @@ func _process(dt):
 		return
 	var p = game.player
 	tutorial.text = ""
-	if game.clock < 18:
+	if game.clock < 18 and game.stage == 0:
 		tutorial.text = (
 			"Move  %s %s %s %s    /    Mouse to look    /    %s  Sprint    /    Esc  Pause"
 			% [
@@ -354,13 +365,24 @@ func _process(dt):
 		"Walk outside and speak to Burt across the lane.",
 		"Pick up the pink flamingo by your front door.",
 		"Face Burt's yard from the lane. Throw the bird!",
-		"Explore Gator Creek   •   %d / 6 headlines" % game.articles.size()
+		"Explore Gator Creek   •   %d / %d headlines" % [game.articles.size(), NEWS.size()]
 	]
 	objective.text = (
 		("ANOTHER DAY IN PARADISE" if game.stage < 3 else "FLORIDA MAN OF THE YEAR")
 		+ "\n"
 		+ steps[game.stage]
 	)
+	if game.pool.active:
+		objective.text = "THE GATOR CREEK OPEN\n" + game.pool.objective
+	bearing.text = ""
+	if game.marker.visible:
+		var offset = p.pivot.global_basis.inverse() * (game.marker.position - p.position)
+		var angle = atan2(offset.x, -offset.z)
+		var heading = ["↑", "↗", "→", "↘", "↓", "↙", "←", "↖"][posmod(roundi(angle * 4 / PI), 8)]
+		bearing.text = (
+			"%s   %d m   /   %s"
+			% [heading, Vector2(offset.x, offset.z).length(), game.marker.text.trim_prefix("▼   ")]
+		)
 	heat.text = "★".repeat(game.stars) + "☆".repeat(5 - game.stars)
 	stats.text = (
 		"HEALTH   %d      /      STAMINA   %d      /      %s   SCRAPBOOK"

@@ -55,9 +55,11 @@ func _ready():
 		solid(Vector3(3, 0.2, 25 + side * 3.6), Vector3(13, 0.46, 0.25), "c4bda7")
 		solid(Vector3(3 + side * 6.5, 0.2, 25), Vector3(0.25, 0.46, 7), "c4bda7")
 	Art.sign(self, Vector3(3, 0.28, 28.75), "CLOSED BY HEALTH DEPT", 0.006)
-	surface(Vector3(-22, 0.02, 42), Vector3(30, 0.07, 14), "455c45")
+	surface(Vector3(-22, 0.02, 42), Vector3(30, 0.07, 14), "455c45").material_override = water
 	for i in 42:
 		var p = Vector3(rng.randf_range(-37, -7), 0.1, rng.randf_range(35, 48))
+		if p.x > -19 and p.z < 45:
+			p.x -= 17
 		Art.piece(self, p, Vector3(0.6, 0.05, 0.43), "727f46", "egg")
 		weeds(p)
 	for i in 10:

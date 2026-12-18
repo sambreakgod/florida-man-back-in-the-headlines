@@ -98,6 +98,8 @@ func button(words, x, y, callback, width = 352):
 
 
 func begin(next):
+	if game.press:
+		game.press.close()
 	waiting = ""
 	page = next
 	get_tree().paused = true
@@ -117,7 +119,7 @@ func home():
 	label(panel, "B R E A K G O D    /    S T U D I O S", 76, 64, 15, AMBER)
 	label(panel, "FLORIDA", 68, 114, 96, CREAM, serif)
 	label(panel, "MAN", 68, 214, 106, AMBER, serif)
-	label(panel, "GATOR CREEK     •     PHASE 3", 78, 363, 17)
+	label(panel, "GATOR CREEK     •     PHASE 4", 78, 363, 17)
 	button("New Game", 78, 435, new_game).grab_focus()
 	button("Continue", 78, 487, func(): game.start(true)).disabled = not FileAccess.file_exists(
 		game.SAVE
@@ -159,7 +161,8 @@ func pause_game():
 	button("Scrapbook", 80, 360, book)
 	button("Settings", 80, 415, settings)
 	button("Waypoints   /   M", 80, 470, destinations)
-	button("Save & quit", 80, 525, quit)
+	button("Swamp assignment", 80, 525, field_desk)
+	button("Save & quit", 80, 580, quit)
 
 
 func quit():
@@ -181,12 +184,25 @@ func back():
 
 
 func _input(event):
+	if game.press and game.press.exposing:
+		return
 	if not event.is_pressed() or event.is_echo():
 		return
 	var cancel = (
 		(event.is_action_pressed("ui_cancel") and (page != "" or event is InputEventKey))
 		or (event is InputEventJoypadButton and event.button_index == JOY_BUTTON_START)
 	)
+	if game.press and game.press.active and page == "":
+		if cancel:
+			game.press.close()
+			get_viewport().set_input_as_handled()
+			return
+		if (
+			event is InputEventMouseButton
+			and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]
+		):
+			game.press.cycle_zoom(1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1)
+			return
 	if waiting != "":
 		if (
 			cancel
@@ -356,6 +372,7 @@ func book():
 	label(panel, "%d / %d" % [sheet + 1, count], 265, 585, 18)
 	button("Next", 336, 575, flip.bind(1), 152).disabled = sheet == count - 1
 	button("Return to park", 80, 638, resume).grab_focus()
+	button("Swamp assignment", 468, 638, field_desk)
 
 
 func destinations():
@@ -409,6 +426,14 @@ func reveal(id, reading = false):
 	copy.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	copy.size = Vector2(764, 130)
 	copy.text = NEWS[id][1]
+	if id in game.press.shots:
+		headline.add_theme_font_size_override("font_size", 36)
+		headline.position.y = 175
+		headline.size = Vector2(770, 90)
+		copy.position = Vector2(466, 272)
+		copy.size = Vector2(342, 200)
+		copy.add_theme_font_size_override("font_size", 21)
+		photograph(paper, id, Vector2(42, 263), Vector2(386, 215))
 	rect(paper, 42, 486, 774, 2, INK)
 	label(paper, "BREAKGOD PRESS     /     GATOR CREEK, FL", 44, 505, 16, INK)
 	button("Back" if reading else "Keep clipping", 464, 648, back).grab_focus()
@@ -442,13 +467,13 @@ func reveal(id, reading = false):
 
 
 func _process(dt):
-	if not game.player or page != "":
+	if not game.player or page != "" or game.press.active:
 		return
 	var p = game.player
 	tutorial.text = ""
 	if game.clock < 18 and game.stage == 0:
 		tutorial.text = (
-			"Walk  ↑ ↓ ← →    /    Jog  %s %s %s %s    /    Mouse to look    /    %s  Sprint    /    Esc  Pause"
+			"Walk  ↑ ↓ ← →    /    Jog  %s %s %s %s    /    Mouse to look    /    %s  Sprint    /    Esc  Swamp assignment"
 			% [
 				Controls.hint("forward"),
 				Controls.hint("left"),
@@ -528,3 +553,56 @@ func flip(delta):
 func travel(place):
 	game.season.waypoint = place
 	resume()
+
+
+func photograph(parent, id, at, size):
+	var texture = game.press.texture(id)
+	if not texture:
+		return
+	var image_rect = TextureRect.new()
+	image_rect.texture = texture
+	image_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	image_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	image_rect.size = size
+	image_rect.position = at
+	parent.add_child(image_rect)
+
+
+func field_desk():
+	begin("desk")
+	var press = game.press
+	label(panel, "THE GATOR CREEK GAZETTE    /    PHOTO DESK", 74, 44, 17, AMBER)
+	label(panel, "Swamp assignment", 70, 72, 62, CREAM, serif)
+	label(
+		panel,
+		"File three wildlife portraits. The Gazette keeps your best shot of each animal.",
+		76,
+		166,
+		19
+	)
+	var index = 0
+	for id in press.FIELDS.NAMES:
+		var card = rect(panel, 74 + index * 384, 229, 360, 278, CREAM)
+		var dark = rect(card, 12, 12, 336, 189, INK)
+		if id in press.shots:
+			photograph(card, id, Vector2(12, 12), Vector2(336, 189))
+			label(card, "ON FILE   /   %d POINTS" % press.shots[id].score, 14, 244, 14, INK)
+		else:
+			label(dark, "0%d" % (index + 1), 144, 54, 46, AMBER, serif)
+			label(card, press.FIELDS.TIPS[id], 14, 244, 15, INK)
+		label(card, press.FIELDS.NAMES[id], 14, 209, 21, INK)
+		index += 1
+	var hint = (
+		"Aim with the mouse. Zoom with %s. Shoot with %s. Press %s to lower the camera."
+		% [Controls.hint("use"), Controls.hint("jump"), Controls.hint("photo")]
+	)
+	if not press.ready_to_shoot():
+		hint = "Travel on foot with empty hands after the sheriff calls off the search."
+	label(panel, hint, 74, 535, 18, AMBER)
+	var travel_button = button("Go to the pier", 74, 608, press.visit)
+	travel_button.disabled = not press.ready_to_shoot()
+	var leave = button("Return to park", 458, 608, resume)
+	if travel_button.disabled:
+		leave.grab_focus()
+	else:
+		travel_button.grab_focus()

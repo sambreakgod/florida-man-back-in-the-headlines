@@ -1,5 +1,20 @@
 extends RefCounted
 const STORIES = {
+	"gator":
+	[
+		"Florida Man shoots gator with a camera",
+		"Jimmy asked for a smile. The county counted eighty teeth and one very short interview."
+	],
+	"heron":
+	[
+		"Local man names heron as fishing coach",
+		"The bird caught lunch in three seconds. Jimmy spent an hour trying to stand on one leg."
+	],
+	"turtle":
+	[
+		"Florida Man clocks speedster on floating log",
+		"The slider declined to comment. Witnesses insist it passed Jimmy twice before noon."
+	],
 	"parcel":
 	[
 		"Florida Man delivers box to shop that sold it",

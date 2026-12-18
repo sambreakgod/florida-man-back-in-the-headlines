@@ -1,4 +1,4 @@
-# Phase 3 limitations and development roadmap
+# Phase 4 limitations and development roadmap
 
 ## Current scope
 
@@ -6,7 +6,8 @@
 - **Characters** — Shared skinned figure, procedural locomotion, simplified facial features and synthesized effects. The position-based ragdoll uses a local floor and blends back into locomotion. Limbs can intersect walls and furniture. No motion capture, lip sync, voice or music. Jimmy starts upright with a wake-up caption. There is no cinematic.
 - **Simulation** — Residents alternate short walks and idles with time-dependent destinations. They have short scripted exchanges, flee, retaliate or report. Navigation can stall near narrow gaps, other people and loose objects. Reports are simplified and assaults can alert the sheriff immediately. Three stars are active. Backup pursues on foot. Arrest relocates Jimmy to the station. There are no jail interiors or higher-level reinforcements.
 - **Handling** — A kinematic pickup, delivery van and sedan with impact damage and reduced top speed. No suspension, deformable body, traffic, driving AI or entry animation. A blocked exit requires moving the truck. Melee uses timed directional checks. Carried bodies follow a velocity target and may jitter against walls. Box collisions approximate curved props. The camera may compress in tight rooms or clip dynamic objects.
-- **Progression** — Five missions, 22 fixed articles, local standings and a single local checkpoint. County rivals have fixed scores. There is no calendar reset, online leaderboard or economy. The mission checks the bird entering Burt’s yard during flight. The two novelty launch stories award on release.
+- **Progression** — Five missions, 25 fixed articles, local standings and a single local checkpoint. County rivals have fixed scores. There is no calendar reset, online leaderboard or economy. The mission checks the bird entering Burt’s yard during flight. The two novelty launch stories award on release.
+- **Photography** — Three scripted wildlife subjects. Focus checks a single point against physics obstacles, so decorative vegetation can obscure a valid shot. Photos are saved only in the checkpoint. Test capture latency on target laptops.
 - **Platform** — Windows and universal macOS exports produced on Linux. Windows execution, macOS, gamepad hardware, display scaling, long sessions and performance on target GPUs still need QA. The settings menu has no duplicate-binding detection. System fonts can change line breaks.
 
 ## Next milestones

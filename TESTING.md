@@ -12,7 +12,7 @@ godot --fixed-fps 60 smoke.tscn -- --park-test
 
 Use the second command with a display. Leave the window focused and do not provide input. The test uses a fixed random seed, writes `user://test.cfg` separately from player progress and returns a nonzero status for failed checks. The rendered run captures menu, home, street, pool, night, standings and article PNGs under `user://`. It turns off drawing between captures to reduce test time. The headless run substitutes plain nodes for 3D text to avoid a Godot 4.3 dummy renderer teardown error. Use default preferences when reproducing the test.
 
-Expect **63 PASS lines**, **0 failed**, no script errors and exit status 0. These are assertions in one integrated scenario. It opens settings, starts gameplay through the game API, uses action inputs to leave the trailer, jump, crouch, approach Burt, turn back for the bird and throw it. It checks article layout, the scrapbook, melee, pursuit, arrest, vehicle control, a fresh-scene reload, pause, carrying, dropping, throwing, an impact and the six original stories, the new cone challenge, guide visibility, skeleton bindings, synthesized sample generation and the seventh story across another reload. Phase 3 exercises synthetic key events for all four arrows, destination selection, deliveries, driving through all gates, storm and night stories, fence damage, ragdoll fall and recovery, backup, all 22 articles and reloading the county title. Later checks reposition actors and the truck to isolate encounters. This does not test native input devices, manual menu clicks or every route.
+Expect **72 PASS lines headless or 79 with a display**, **0 failed**, no script errors and exit status 0. These are assertions in one integrated scenario. It opens settings, starts gameplay through the game API, uses action inputs to leave the trailer, jump, crouch, approach Burt, turn back for the bird and throw it. It checks article layout, the scrapbook, melee, pursuit, arrest, vehicle control, a fresh-scene reload, pause, carrying, dropping, throwing, an impact and the six original stories, the new cone challenge, guide visibility, skeleton bindings, synthesized sample generation and the seventh story across another reload. Phase 3 exercises synthetic key events for all four arrows, destination selection, deliveries, driving through all gates, storm and night stories, fence damage, ragdoll fall and recovery, backup, all 22 articles and reloading the county title. Later checks reposition actors and the truck to isolate encounters. This does not test native input devices, manual menu clicks or every route.
 
 ## Manual acceptance pass
 
@@ -37,8 +37,14 @@ godot --headless --main-pack build/FloridaMan.pck --quit-after 5
 
 ## Export universal macOS
 
-Install the official 4.3 stable macOS template. From `pc`, run `godot --headless --export-release macOS build/FloridaMan-Phase3-Mac.zip` after creating the build directory. Include the engine notices alongside the app. The preset enables ETC2/ASTC imports and uses ad hoc signing without Apple notarization. Extract on a Mac, open the .app and test Continue with a backed-up Phase 1 save. Test both CPU architectures and Mac keyboard, mouse, sound, camera capture and fullscreen before release.
+Install the official 4.3 stable macOS template. From `pc`, run `godot --headless --export-release macOS build/FloridaMan-Phase4-Mac.zip` after creating the build directory. Include the engine notices alongside the app. The preset enables ETC2/ASTC imports and uses ad hoc signing without Apple notarization. Extract on a Mac, open the .app and test Continue with a backed-up Phase 1 save. Test both CPU architectures and Mac keyboard, mouse, sound, camera capture and fullscreen before release.
 
-## Phase 3 evidence
+## Phase 4 photo verification
 
-Godot 4.3 stable on Linux passed 63 checks headlessly and 63 with OpenGL Compatibility on Mesa software rendering using a virtual display. V-sync was unavailable there. Windows x86-64 and universal Mac release exports succeeded. Both PCKs loaded headlessly in Linux Godot. Sound output used a dummy device. Audible quality remains unverified. Native Windows execution, physical gamepad use, the full manual checklist and macOS development remain unverified.
+Both runs check pier access, camera control, zoom, empty sky rejection, leaving the camera and targeting each animal. The display run also takes three photographs, loads the 25-story save and decodes all three pictures. Inspect the viewfinder, news and album PNGs for framing and HUD leakage.
+
+Manually try an older save, change the camera key, then take a better and worse shot of the same animal. Check that only the best score survives Continue and fame increases just once. Check the blocked travel message during pursuit.
+
+## Phase 4 evidence
+
+Godot 4.3 stable on Linux passed 72 checks headlessly and 79 with OpenGL Compatibility on Mesa software rendering using a virtual display. V-sync was unavailable there. Windows x86-64 and universal Mac release exports succeeded. Both PCKs loaded headlessly in Linux Godot. Sound output used a dummy device. Audible quality remains unverified. Native Windows execution, physical gamepad use, the full manual checklist and macOS development remain unverified.

@@ -15,6 +15,7 @@ const KEYS = {
 	"punch": MOUSE_BUTTON_LEFT,
 	"kick": KEY_F,
 	"dodge": KEY_C,
+	"photo": KEY_P,
 	"book": KEY_TAB
 }
 const PAD = {
@@ -27,6 +28,7 @@ const PAD = {
 	"punch": JOY_BUTTON_X,
 	"kick": JOY_BUTTON_DPAD_UP,
 	"dodge": JOY_BUTTON_LEFT_SHOULDER,
+	"photo": JOY_BUTTON_DPAD_DOWN,
 	"book": JOY_BUTTON_BACK
 }
 var prefs = ConfigFile.new()

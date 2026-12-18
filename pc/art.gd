@@ -101,6 +101,7 @@ func sign(parent, p, words, width = 0.012):
 		parent.add_child(placeholder)
 		return placeholder
 	var label = Label3D.new()
+	label.layers = 2
 	label.text = words if words else "▼"
 	label.double_sided = false
 	label.pixel_size = width

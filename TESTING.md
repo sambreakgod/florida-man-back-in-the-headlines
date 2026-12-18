@@ -1,0 +1,40 @@
+# Verification and Windows builds
+
+Use the standard Godot **4.3 stable** executable. Replace `godot` below with its location if necessary. Run commands from the repository root. On macOS use the executable inside the application bundle. No addon installation or import of external art is needed.
+
+## Repeatable gameplay test
+
+```sh
+cd pc
+godot --headless --fixed-fps 60 smoke.tscn -- --park-test
+godot --fixed-fps 60 smoke.tscn -- --park-test
+```
+
+Use the second command with a display. Leave the window focused and do not provide input. The test uses a fixed random seed, writes `user://test.cfg` separately from player progress and returns a nonzero status for failed checks. The rendered run captures menu, home, street and article PNGs under `user://`. It turns off drawing between captures to reduce test time. The headless run substitutes plain nodes for 3D text to avoid a Godot 4.3 dummy renderer teardown error. Use default preferences when reproducing the test.
+
+Expect **25 PASS lines**, **0 failed**, no script errors and exit status 0. These are assertions in one integrated scenario. It opens settings, starts gameplay through the game API, uses action inputs to leave the trailer, jump, crouch, approach Burt, turn back for the bird and throw it. It checks article layout, the scrapbook, melee, pursuit, arrest, vehicle control, a fresh-scene reload, pause, carrying, dropping, throwing, an impact and all six stories. Later checks reposition actors and the truck to isolate encounters. This does not test native input devices, manual menu clicks or every route.
+
+## Manual acceptance pass
+
+1. Use a fresh OS profile or back up the existing save. Verify Continue is disabled without a save. Select New Game, turn the camera next to walls, exit the trailer, sprint to exhaustion, jump, crouch under cover and dodge.
+2. Follow the README mission steps. Miss intentionally, retry and read the paper. Check the animation, type, pause state and duplicate prevention. Visit each landmark and walk the park boundary.
+3. Compare carrying a bottle, chair, bin, cone, box, tyre, flamingo and trolley. Test drops against fences and throws at scenery and residents. Observe reports, fleeing and retaliation. Check punch timing, kicks, low-health knockdown, recovery, sheriff line of sight, escape and arrest.
+4. Enter the pickup, accelerate, steer, reverse, brake, crash and exit on both sides. Check that exit is prevented at speed. Save on foot, close the executable, relaunch and Continue. Compare the checkpoint and scrapbook with the documented persistence rules.
+5. Test rebinding, controller navigation, low and high graphics, all three resolutions and fullscreen across restarts. Verify text and frame times on actual Windows hardware. Repeat a development run on macOS before claiming support.
+
+## Export Windows x86-64
+
+1. Install matching **4.3 stable** official export templates via Editor → Manage Export Templates. For a manual install verify the downloaded archive against the release SHA512-SUMS file. The release template is `windows_release_x86_64.exe` in Godot’s `export_templates/4.3.stable` directory.
+2. Open Project → Export and select the checked-in **Windows Desktop** preset. Export a release build to `pc/build/FloridaMan.exe`, or run the following inside `pc`.
+
+```sh
+mkdir -p build
+godot --headless --export-release "Windows Desktop" build/FloridaMan.exe
+godot --headless --main-pack build/FloridaMan.pck --quit-after 5
+```
+
+3. Keep the EXE and PCK side by side. Include both notices linked in [ASSETS.md](ASSETS.md). Zip the files together, extract them on Windows and launch the EXE. This preset is unsigned and excludes the smoke scene. Do not commit generated builds.
+
+## Phase 1 evidence
+
+Godot 4.3 stable on Linux passed 25 checks headlessly and 25 with OpenGL Compatibility on Mesa software rendering using a virtual display. V-sync was unavailable there. Windows x86-64 release export succeeded, and the exported PCK loaded headlessly in Linux Godot. Native Windows execution, physical gamepad use, the full manual checklist and macOS development remain unverified.

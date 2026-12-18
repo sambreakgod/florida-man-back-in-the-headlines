@@ -1,0 +1,190 @@
+extends CharacterBody3D
+
+var game
+var skin
+var capsule
+var yaw = 0.0
+var pitch = -0.22
+var stamina = 100.0
+var health = 100
+var grace = 0.0
+var buffer = 0.0
+var dodging = 0.0
+var stagger = 0.0
+var crouched = false
+var exhausted = false
+var carried
+var vehicle
+var facing = Vector3.FORWARD
+var target
+var attack = ""
+var windup = 0.0
+var cooldown = 0.0
+@onready var pivot = $Pivot
+@onready var arm = $Pivot/Arm
+
+
+func _ready():
+	collision_layer = 2
+	collision_mask = 15
+	floor_snap_length = 0.32
+	floor_max_angle = 0.85
+	capsule = Art.capsule(self)
+	skin = preload("res://figure.tscn").instantiate()
+	add_child(skin)
+	arm.spring_length = 3.8
+	arm.shape = SphereShape3D.new()
+	arm.shape.radius = 0.16
+	pivot.position.y = 1.55
+
+
+func _unhandled_input(event):
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		orbit(event.relative * 0.0025)
+
+
+func orbit(delta):
+	yaw -= delta.x * Controls.sensitivity
+	pitch = clamp(pitch - delta.y * Controls.sensitivity, -1.15, 0.65)
+
+
+func camera(dt):
+	var stick = Vector2(
+		Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y)
+	)
+	if stick.length() > 0.18:
+		orbit(stick * dt * 2.6)
+	var smooth = 1 - exp(-19 * dt)
+	pivot.rotation.y = lerp_angle(pivot.rotation.y, yaw, smooth)
+	arm.rotation.x = lerp(arm.rotation.x, pitch, smooth)
+	pivot.position.y = lerp(
+		pivot.position.y, 2.35 if vehicle else (1.12 if crouched else 1.58), smooth
+	)
+	arm.spring_length = lerp(arm.spring_length, 6.5 if vehicle else 3.7, smooth)
+
+
+func _physics_process(dt):
+	camera(dt)
+	if vehicle:
+		position = vehicle.position
+		if Input.is_action_just_pressed("use"):
+			vehicle.exit()
+		return
+	var cfg = game.balance
+	if position.distance_to(Vector3(0, 0, 0)) < 5 and position.z < 2.5 and position.z > -2.5:
+		arm.spring_length = min(arm.spring_length, 2.4)
+	var move = Input.get_vector("left", "right", "forward", "back")
+	var dir = pivot.basis * Vector3(move.x, 0, move.y)
+	cooldown = max(0, cooldown - dt)
+	dodging = max(0, dodging - dt)
+	stagger = max(0, stagger - dt)
+	var free = stagger <= 0 and dodging <= 0 and windup <= 0
+	grace = 0.12 if is_on_floor() else grace - dt
+	buffer = 0.14 if Input.is_action_just_pressed("jump") else buffer - dt
+	if free:
+		var ceiling = PhysicsRayQueryParameters3D.create(
+			position + Vector3.UP, position + Vector3.UP * 1.9, 1
+		)
+		crouched = (
+			Input.is_action_pressed("duck")
+			or (
+				crouched and not get_world_3d().direct_space_state.intersect_ray(ceiling).is_empty()
+			)
+		)
+		capsule.shape.height = 1.18 if crouched else 1.8
+		capsule.position.y = capsule.shape.height / 2
+		if buffer > 0 and grace > 0 and not crouched:
+			velocity.y = cfg.jump
+			buffer = 0
+			grace = 0
+		if Input.is_action_just_pressed("dodge") and stamina >= 22 and is_on_floor():
+			dodging = 0.26
+			stamina -= 22
+			var burst = (dir.normalized() if move.length() > 0 else -facing) * 8
+			velocity.x = burst.x
+			velocity.z = burst.z
+		handle_actions()
+	if stamina <= 2:
+		exhausted = true
+	if stamina >= 25:
+		exhausted = false
+	var running = (
+		not exhausted
+		and Input.is_action_pressed("run")
+		and stamina > 2
+		and not crouched
+		and move.length() > 0
+		and not carried
+	)
+	stamina = clamp(stamina + (-21 if running else 13) * dt, 0, 100)
+	var speed = cfg.sprint if running else cfg.jog
+	if crouched or Input.is_action_pressed("slow"):
+		speed = cfg.walk
+	if carried:
+		speed *= clamp(1 - carried.mass / 50, 0.48, 1)
+	if dodging <= 0 and stagger <= 0:
+		var desired = dir * speed * (0.26 if cooldown > 0 else 1.0)
+		var rate = cfg.acceleration * dt * (1 if is_on_floor() else 0.38)
+		velocity.x = move_toward(velocity.x, desired.x, rate)
+		velocity.z = move_toward(velocity.z, desired.z, rate)
+		if move.length() > 0.1 and cooldown <= 0:
+			facing = dir.normalized()
+	velocity.y -= 17 * dt
+	move_and_slide()
+	if position.y < -5:
+		game.respawn()
+	if carried:
+		facing = -pivot.basis.z
+		carried.follow(position + Vector3.UP * (0.91 if crouched else 1.2) + facing * 1.05, dt)
+	skin.rotation.y = lerp_angle(skin.rotation.y, atan2(-facing.x, -facing.z), 1 - exp(-18 * dt))
+	skin.animate(
+		dt, Vector2(velocity.x, velocity.z).length(), not is_on_floor(), crouched, carried != null
+	)
+	if windup > 0:
+		windup -= dt
+		if windup <= 0:
+			game.strike(attack, facing)
+
+
+func handle_actions():
+	target = game.nearest()
+	if carried:
+		if Input.is_action_just_pressed("use"):
+			release(false)
+		elif Input.is_action_just_pressed("toss") or Input.is_action_just_pressed("punch"):
+			release(true)
+	elif Input.is_action_just_pressed("use") and target:
+		target.interact(self)
+	elif (
+		cooldown <= 0
+		and (Input.is_action_just_pressed("punch") or Input.is_action_just_pressed("kick"))
+	):
+		attack = "kick" if Input.is_action_just_pressed("kick") else "punch"
+		windup = 0.23 if attack == "kick" else 0.13
+		cooldown = windup + 0.34
+		facing = -pivot.basis.z
+		skin.play(attack, cooldown)
+
+
+func release(toss):
+	if not carried:
+		return
+	var aim = -arm.global_basis.z
+	carried.release((aim + Vector3.UP * 0.34).normalized() if toss else Vector3.ZERO)
+	if toss:
+		skin.play("throw", 0.42)
+		game.thrown(carried)
+	carried = null
+
+
+func hurt(amount, force):
+	if dodging > 0 or stagger > 0 or vehicle:
+		return
+	health -= amount
+	velocity = force
+	windup = 0
+	stagger = 1.85 if force.length() > 7 else 0.45
+	skin.play("fall" if stagger > 1 else "hit", stagger)
+	release(false)
+	if health <= 0:
+		game.respawn()

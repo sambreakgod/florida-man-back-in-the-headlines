@@ -11,14 +11,17 @@ func _ready():
 	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	grid.update()
 	lighting()
+	streetscape()
+	tree_line()
 	solid(Vector3(0, -0.25, 7), Vector3(112, 0.5, 94), "85814b", false)
 	for s in [-1, 1]:
 		solid(Vector3(s * 54, 1, 7), Vector3(1, 5, 94), "4a5735")
 		solid(Vector3(0, 1, 7 + s * 45), Vector3(108, 5, 1), "4a5735")
+	var lane = ShaderMaterial.new()
+	lane.shader = preload("res://lane.gdshader")
+	lane.set_shader_parameter("grit", Art.grain)
 	for z in [7, -19, 33]:
-		surface(Vector3(-6, 0.012, z), Vector3(71, 0.02, 6), "c2a278")
-		for edge in [-1, 1]:
-			surface(Vector3(-6, 0.028, z + edge), Vector3(71, 0.014, 0.35), "a98b65")
+		surface(Vector3(-6, 0.012, z), Vector3(71, 0.02, 6), "c2a278").material_override = lane
 	surface(Vector3(27, 0.05, 7), Vector3(9, 0.04, 89), "525453")
 	for i in 22:
 		surface(Vector3(27, 0.08, i * 4 - 35), Vector3(0.12, 0.015, 2), "ebcd81")
@@ -39,7 +42,10 @@ func _ready():
 		solid(Vector3(x, 1.1, -11.64), Vector3(0.8, 0.47, 0.06), "30434a")
 	Art.sign(self, Vector3(35, 4.23, -8.97), "REGULAR   $4.19", 0.009)
 	# Disused pool and marsh
-	surface(Vector3(3, 0.04, 25), Vector3(13, 0.08, 7), "507778")
+	var water = ShaderMaterial.new()
+	water.shader = preload("res://creek_water.gdshader")
+	water.set_shader_parameter("waves", Art.grain)
+	surface(Vector3(3, 0.04, 25), Vector3(13, 0.08, 7), "507778").material_override = water
 	for side in [-1, 1]:
 		solid(Vector3(3, 0.2, 25 + side * 3.6), Vector3(13, 0.46, 0.25), "c4bda7")
 		solid(Vector3(3 + side * 6.5, 0.2, 25), Vector3(0.25, 0.46, 7), "c4bda7")
@@ -77,9 +83,9 @@ func _ready():
 
 func lighting():
 	sun = DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-49, -38, 0)
+	sun.rotation_degrees = Vector3(-35, -52, 0)
 	sun.light_color = Color("ffe5bc")
-	sun.light_energy = 2.2
+	sun.light_energy = 1.36
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 62
 	add_child(sun)
@@ -93,7 +99,7 @@ func lighting():
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("cfdded")
-	env.ambient_light_energy = 0.74
+	env.ambient_light_energy = 0.86
 	env.fog_enabled = true
 	env.fog_density = 0.004
 	env.fog_light_color = Color("e2dfc9")
@@ -138,6 +144,15 @@ func trailer(x, z):
 		)
 	for j in 8:
 		surface(p + Vector3(0, 0.18 + j * 0.32, -s * 2.52), Vector3(11, 0.025, 0.052), "8b8975")
+	for edge in [-1, 1]:
+		for strip in 12:
+			var seam = p + Vector3(edge * 3.31, .12 + strip * .224, 2.516 * s)
+			surface(seam, Vector3(4.34, .016, .035), "877c64")
+		surface(
+			p + Vector3(edge * (1.04 if x == 0 and z == 0 else .75), 1.15, 2.58 * s),
+			Vector3(.084, 2.31, .14),
+			"eee1be"
+		)
 	var paint = SIDING[rng.randi_range(0, 5)]
 	if x == 0 and z == 0:
 		solid(Vector3(0, 1.4, -2.5), Vector3(11, 2.8, 0.15), paint)
@@ -148,6 +163,13 @@ func trailer(x, z):
 		surface(Vector3(4, 0.62, -1), Vector3(0.69, 0.2, 1.3), "ded5b6")
 		solid(Vector3(-3, 0.48, 0), Vector3(2, 0.96, 0.84), "84583b")
 		surface(Vector3(-3, 1, 0), Vector3(0.56, 0.03, 0.46), "fff4cb")
+		surface(Vector3(0, .029, 0), Vector3(10.92, .046, 4.91), "8b7055")
+		surface(Vector3(0, .064, 1.75), Vector3(1.75, .03, 1.15), "88523e")
+		for side in [-1, 1]:
+			surface(Vector3(2.94 * side, 1.67, 2.39), Vector3(2.05, 1.12, .09), "715836")
+			surface(Vector3(2.94 * side, 1.67, 2.32), Vector3(1.92, 1.02, .09), "ccbc92")
+		Art.sign(self, Vector3(2.94, 1.69, 2.24), "RENT DUE\nJUNE 1", .006).rotation.y = PI
+		Art.sign(self, Vector3(-2.94, 1.69, 2.24), "GATOR CREEK\nFISH FRY", .006).rotation.y = PI
 		Art.sign(self, Vector3(0, 2.57, 2.65), "JIMMY", 0.008)
 	else:
 		solid(p + Vector3.UP * 1.4, Vector3(11, 2.8, 5), paint)
@@ -232,3 +254,74 @@ func weeds(p):
 		Art.piece(self, p + Vector3(0, 0.22, 0), Vector3(0.16, rng.randf_range(0.4, 0.98), 0.15), "6b7435", "cone").rotation = Vector3(
 			randf() - 0.5, 0, randf() - 0.5
 		)
+
+
+func streetscape():
+	# Utility poles and sagging pairs of service lines.
+	for i in 5:
+		var base = Vector3(-38 + 15 * i, 0, 10.52)
+		solid(base + Vector3.UP * 3.3, Vector3(.21, 6.6, .21), "73503a")
+		surface(base + Vector3.UP * 6, Vector3(.14, .18, 2.4), "654e40")
+		for side in [-1, 1]:
+			var origin = base + Vector3(0, 6.22, side)
+			Art.piece(self, origin, Vector3(.14, .31, .14), "526762", "tube")
+			if i == 4:
+				continue
+			var prev = origin
+			for n in range(1, 9):
+				var t = n / 8.0
+				var point = origin + Vector3(15 * t, -sin(t * PI) * .76, 0)
+				surface((point + prev) / 2, Vector3(prev.distance_to(point), .031, .031), "272828").rotation.z = atan2(
+					point.y - prev.y, point.x - prev.x
+				)
+				prev = point
+	# Strips of tall grass along the road verge, batched in one draw.
+	var grass = MultiMeshInstance3D.new()
+	var batch = MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.use_colors = true
+	var blade = PrismMesh.new()
+	blade.size = Vector3(.047, 1, .022)
+	var leaf = StandardMaterial3D.new()
+	leaf.vertex_color_use_as_albedo = true
+	blade.material = leaf
+	batch.mesh = blade
+	batch.instance_count = 7200
+	var random = RandomNumberGenerator.new()
+	random.seed = 922
+	for i in batch.instance_count:
+		var x = random.randf_range(-40, 21)
+		var z = [7, -19, 33][i % 3] + (1 if i % 2 else -1) * random.randf_range(2.86, 3.65)
+		var h = random.randf_range(.05, .31) * (.64 + .36 * sin(x * 1.4))
+		var basis = Basis.from_euler(Vector3(random.randf_range(-.6, .6), x, .34))
+		batch.set_instance_transform(
+			i, Transform3D(basis * Basis.from_scale(Vector3(1, h, 1)), Vector3(x, h * .44, z))
+		)
+		batch.set_instance_color(i, Color("566331").lerp(Color("af984c"), random.randf()))
+	grass.multimesh = batch
+	grass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(grass)
+
+
+func tree_line():
+	# Layered cypress crowns beyond the playable fence.
+	var random = RandomNumberGenerator.new()
+	random.seed = 515
+	var canopy = ShaderMaterial.new()
+	canopy.shader = preload("res://canopy.gdshader")
+	canopy.set_shader_parameter("grain", Art.grain)
+	for i in 68:
+		var origin = Vector3(i * 1.82 - 62, 0, random.randf_range(53, 60))
+		var h = random.randf_range(4, 13)
+		Art.piece(self, origin + Vector3.UP * h * .44, Vector3(.46, h, .46), "534733", "tube")
+		for n in 3:
+			var p = (
+				origin
+				+ Vector3(random.randf_range(-1.6, 1.6), h - n, random.randf_range(-1.6, 1.6))
+			)
+			var crown = Art.piece(self, p, Vector3(4.1, 4.6, 4.1), "465936", "egg")
+			crown.material_override = canopy
+			crown.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for i in 38:
+		var p = Vector3(i * 2.87 - 53, 1.4, 49)
+		Art.piece(self, p, Vector3(4.3, random.randf_range(2, 6), 3.2), "4e6236", "egg").material_override = canopy

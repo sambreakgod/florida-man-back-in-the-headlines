@@ -1,11 +1,11 @@
 # Asset replacement and licensing
 
-This build uses procedural stand-ins. The character concept image was unavailable. Jimmy’s description informed the cap, vest, arm markings, shorts and shoes. Facial detail, missing teeth, hair, tattoos, fabric damage and realistic anatomy need an art pass. All people currently share one articulated mannequin with tint and height variants.
+Phase 2 uses a reduced MakeHuman mesh, procedural accessories and placeholder scenery. The character concept image was unavailable. Jimmy’s description informed the cap, vest, arm markings, shorts and shoes. Facial detail, missing teeth, hair, tattoos, fabric damage and realistic anatomy need an art pass. Residents share one skinned body with variations in scale, colour and accessories. The wardrobe shader places clothing by rest coordinates. Seams, hair and hands still need work.
 
 ## Character pipeline
 
 1. Author a human-scale rig as glTF 2.0 GLB, feet at origin, +Y up, facing local −Z after import. Keep the source and import settings under version control. Put imports in a new `pc/assets/characters/` directory.
-2. Keep `jimmy.tscn` and `resident.tscn` as gameplay bodies. Instance the imported model under `figure.tscn`. Replace the procedural joint construction and pose code in `figure.gd`. Preserve the shirt, flesh and hat inputs, `play(clip, seconds)`, `animate(dt, speed, air, duck, holding)` and the knockdown signal.
+2. Keep `jimmy.tscn` and `resident.tscn` as gameplay bodies. Instance the imported model under `figure.tscn`. Replace the generated Skeleton3D, mesh binding and pose code in `figure.gd`. Preserve the shirt, flesh and hat inputs, `play(clip, seconds)`, `animate(dt, speed, air, duck, holding)` and the knockdown signal.
 3. Use an AnimationTree locomotion blend for idle, walk, jog and sprint. Layer crouch, airborne and carry poses. Add one-shots for pickup, throw, punch, kick, hit, stretch and fall with recovery. Keep translation on the gameplay body. Match strike contact to the windup in Jimmy’s script. Attach a hand socket to drive the carried body's target.
 4. For physical knockdowns, connect `knocked_down` to a Skeleton3D physical bone simulation. Implement capsule handoff, safe standing placement and get-up blending before enabling it. The current animation is a timed tilt and recovery only.
 5. Verify the 1.8 m standing capsule, crouched head clearance, orbit camera, hand alignment, doors, truck transitions and the mission throw.
@@ -20,8 +20,28 @@ Supply base colour, normal and packed occlusion/roughness/metallic maps. Prefer 
 
 | Content | Origin and status |
 |---|---|
-| Geometry, procedural noise setup, menu illustration, poses and article copy | Created for this project in GDScript. No extracted commercial assets or third-party packs. |
+| Environment geometry, synthesized sound, procedural noise setup, menu illustration, poses and article copy | Created for this project in GDScript. No extracted commercial assets or third-party packs. |
+| Character mesh and skin weights | CC0 MakeHuman assets by Data Collection AB, Joel Palmius and Jonas Hauquier (2020–2021), adapted as described below. |
 | Fonts | System font lookup with Godot fallback. No system font files redistributed. |
 | Runtime | Godot 4.3 stable, MIT, with bundled third-party components. Distribute the engine [license](https://github.com/godotengine/godot/blob/4.3-stable/LICENSE.txt) and [third-party notices](https://github.com/godotengine/godot/blob/4.3-stable/COPYRIGHT.txt) with builds. |
 
 Before integrating external work, record the author, source URL, license version, commercial and redistribution rights, modifications, required attribution and proof of purchase or permission. No rights to future art are assumed.
+
+## Rebuilding the figure
+
+The game ships with a ready-to-load `pc/resident_mesh.res`. No Python runtime or downloads are needed for play. The optional offline conversion uses three CC0 files from [MakeHuman data](https://github.com/makehumancommunity/makehuman/tree/master/makehuman/data). Check these SHA-256 hashes before regenerating.
+
+| Asset | SHA-256 |
+|---|---|
+| 3dobjs/base.obj | 8e761e6624b8f54536409135d1636da63b32486a90d4897f84e121d144f6fb4c |
+| rigs/default.mhskel | 99f179bce0aa850b45d4191a1d0d234c5851f881c057439470ded3bddf729a24 |
+| rigs/default_weights.mhw | 0f3641d651ae3d00ad6b4ccee43142edb109d3bd909d27d9e4139ef1beed8625 |
+
+Put the three files together in a directory outside the project. With Python 3, NumPy and Godot 4.3, run these commands from `pc`.
+
+```sh
+python3 ../tools/rig.py /path/to/inputs
+godot --headless --script "$PWD/../tools/bake.gd"
+```
+
+Move the generated intermediate `rig.json` out of the project before export. The scripts isolate the body, triangulate, straighten the limbs, reshape clothing, remap weights to eleven joints and store rest coordinates for the wardrobe shader. The model is shared by Jimmy and the residents. See the [CC0 dedication](https://creativecommons.org/publicdomain/zero/1.0/).

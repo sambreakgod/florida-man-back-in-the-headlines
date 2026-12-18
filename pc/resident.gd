@@ -28,6 +28,9 @@ func _ready():
 		"97784f" if deputy else ["975942", "4f7579", "69435d", "728257", "b89864"][get_index() % 5]
 	)
 	skin.hat = "533d2f" if deputy else skin.shirt
+	skin.style = title
+	skin.hair = "b19a70" if title in ["Burt", "June"] else "39281b"
+	skin.scale.x = 1.19 if title in ["Burt", "Moe"] else 0.96
 	if get_index() % 2:
 		skin.flesh = "855842"
 	skin.scale.y = randf_range(0.93, 1.06)

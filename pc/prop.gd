@@ -86,9 +86,13 @@ func follow(goal, dt):
 		game.player.release(false)
 
 
+func launch_velocity(dir):
+	return dir * (15.0 / sqrt(1 + mass * 0.19))
+
+
 func release(dir):
 	gravity_scale = 1
-	linear_velocity = dir * (15.0 / sqrt(1 + mass * 0.19))
+	linear_velocity = launch_velocity(dir)
 	angular_velocity = Vector3(3, 1, 0) * dir.length()
 	if dir != Vector3.ZERO:
 		last_throw = Time.get_ticks_msec()

@@ -1,5 +1,9 @@
 extends CharacterBody3D
 var game
+var model = "pickup"
+var turn = 0.0
+var lights
+var hood
 var driver
 var speed = 0.0
 var damage = 0
@@ -8,11 +12,35 @@ var wheels = []
 
 func _ready():
 	collision_layer = 8
-	collision_mask = 7
+	collision_mask = 15
+	lights = SpotLight3D.new()
+	lights.position = Vector3(0, 1.1, -2.32)
+	lights.light_energy = 4
+	lights.light_color = Color("ffe5bd")
+	lights.spot_range = 18
+	lights.spot_angle = 35
+	lights.rotation.x = -.12
+	lights.visible = false
+	add_child(lights)
 	Art.box(self, Vector3(0, 0.76, 0), Vector3(2, 1.4, 4.6))
-	panel(0, 0.73, 0, 2, 0.65, 4.6, "994931")
+	hood = Art.piece(
+		self,
+		Vector3(0, .73, 0),
+		Vector3(2, .65, 4.6),
+		{"pickup": "994931", "van": "345548", "sedan": "525f77"}[model]
+	)
 	panel(0, 1.31, -0.38, 1.9, 0.82, 1.82, "30434a")
-	panel(0, 1.78, -0.38, 2, 0.14, 2, "b88153")
+	if model == "van":
+		panel(0, 1.57, 1.01, 2, 1.47, 2.52, "345548")
+		panel(0, 2.06, -.76, 2, .68, 1.29, "345548")
+		for s in [-1, 1]:
+			Art.sign(self, Vector3(1.015 * s, 1.68, 1), "CREEK MART", .005).rotation.y = PI * .5 * s
+	elif model == "sedan":
+		panel(0, 1.62, .04, 1.84, .19, 2.78, "525f77")
+		panel(0, 1.31, .63, 1.86, .57, 1.37, "30434a")
+		panel(0, 1.08, 1.8, 2, .27, .98, "525f77")
+	else:
+		panel(0, 1.78, -.38, 2, .14, 2, "b88153")
 	panel(0, 1.08, 1.38, 1.74, 0.06, 1.63, "51382f")
 	panel(0, 1.18, 2.21, 2, 0.4, 0.16, "994931")
 	for side in [-1, 1]:
@@ -33,11 +61,13 @@ func _ready():
 
 
 func panel(x, y, z, w, h, d, tint):
+	if model != "pickup" and tint in ["994931", "51382f", "954327"]:
+		return
 	Art.piece(self, Vector3(x, y, z), Vector3(w, h, d), tint)
 
 
 func prompt():
-	return "Drive pickup"
+	return "Drive " + model
 
 
 func interact(player):
@@ -71,22 +101,34 @@ func exit(force = false):
 
 
 func _physics_process(dt):
+	lights.visible = driver != null and (game.weather.night or game.weather.storm)
 	if not driver:
 		return
 	var throttle = Input.get_axis("back", "forward")
 	var steering = Input.get_axis("right", "left")
 	var old = rotation
-	rotate_y(steering * dt * clamp(speed * 0.31, -1.65, 1.65))
+	turn = move_toward(turn, steering, dt * 5)
+	rotate_y(turn * dt * clamp(speed * .31, -1.65, 1.65) * (1 - damage * .003))
 	if test_move(global_transform, Vector3.ZERO):
 		rotation = old
 	var brake = Input.is_action_pressed("jump")
-	var limit = game.balance.top_speed * (1 - damage * 0.005)
+	var limit = (
+		game.balance.top_speed
+		* {"pickup": 1.0, "van": .78, "sedan": 1.37}[model]
+		* (1 - damage * .005)
+	)
 	speed = move_toward(
 		speed,
 		0 if brake else throttle * (limit if throttle > 0 else 6.0),
 		dt * (17 if brake or throttle * speed < 0 else (6 if throttle else 3))
 	)
-	velocity = -basis.z * speed
+	hood.rotation.z = damage * .0012
+	hood.position.y = .73 - damage * .0016
+	velocity = (
+		velocity.lerp(-basis.z * speed, 1 - exp(-dt * (8 if game.weather.storm else 24)))
+		if abs(speed) > 1
+		else -basis.z * speed
+	)
 	for w in wheels:
 		w.rotate_x(-speed * dt / 0.42)
 	if abs(speed) > 1:
@@ -94,9 +136,18 @@ func _physics_process(dt):
 	var hit = move_and_collide(velocity * dt)
 	if hit:
 		var body = hit.get_collider()
+		if body.has_meta("fence") and abs(speed) > 3:
+			game.park.break_fence(body.get_meta("fence"))
+			speed *= .7
+			return
+		if body.has_meta("post"):
+			body.freeze = false
+			body.apply_central_impulse(velocity * body.mass + Vector3.UP * 12)
+			body.apply_torque_impulse(Vector3(0, 2, 3))
+			return
 		if body is RigidBody3D:
 			body.apply_central_impulse(velocity * body.mass)
 		if abs(speed) > 4:
 			damage = min(100, damage + int(abs(speed) * 2))
-			game.crash(body)
+			game.crash(body, self)
 		speed *= -0.22

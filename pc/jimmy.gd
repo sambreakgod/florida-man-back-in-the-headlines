@@ -122,7 +122,13 @@ func _physics_process(dt):
 	)
 	stamina = clamp(stamina + (-21 if running else 13) * dt, 0, 100)
 	var speed = cfg.sprint if running else cfg.jog
-	if crouched or Input.is_action_pressed("slow"):
+	var walking_with_arrows = (
+		Input.is_key_pressed(KEY_UP)
+		or Input.is_key_pressed(KEY_DOWN)
+		or Input.is_key_pressed(KEY_LEFT)
+		or Input.is_key_pressed(KEY_RIGHT)
+	)
+	if crouched or Input.is_action_pressed("slow") or (walking_with_arrows and not running):
 		speed = cfg.walk
 	if carried:
 		speed *= clamp(1 - carried.mass / 50, 0.48, 1)

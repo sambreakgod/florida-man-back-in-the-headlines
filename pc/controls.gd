@@ -1,5 +1,6 @@
 extends Node
 
+const ARROWS = {"forward": KEY_UP, "back": KEY_DOWN, "left": KEY_LEFT, "right": KEY_RIGHT}
 const KEYS = {
 	"forward": KEY_W,
 	"back": KEY_S,
@@ -44,6 +45,10 @@ func _ready():
 		InputMap.action_add_event(
 			action, prefs.get_value("keys", action, mouse if action == "punch" else key)
 		)
+		if action in ARROWS:
+			var arrow = InputEventKey.new()
+			arrow.keycode = ARROWS[action]
+			InputMap.action_add_event(action, arrow)
 		if action in PAD:
 			var pad = InputEventJoypadButton.new()
 			pad.button_index = PAD[action]
@@ -58,6 +63,8 @@ func _ready():
 func bind(action, event):
 	var pad = event is InputEventJoypadButton
 	for old in InputMap.action_get_events(action):
+		if old is InputEventKey and old.keycode in ARROWS.values():
+			continue
 		if (old is InputEventJoypadButton) == pad and not old is InputEventJoypadMotion:
 			InputMap.action_erase_event(action, old)
 	InputMap.action_add_event(action, event)
@@ -73,5 +80,7 @@ func save():
 func hint(action):
 	for event in InputMap.action_get_events(action):
 		if event is InputEventKey or event is InputEventMouseButton:
+			if event is InputEventKey and event.keycode in ARROWS.values():
+				continue
 			return event.as_text().replace(" (Physical)", "")
 	return action.capitalize()

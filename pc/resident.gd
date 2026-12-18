@@ -63,9 +63,13 @@ func react(source, damage = 0):
 	if damage > 0:
 		hp -= damage
 		velocity = (position - source).normalized() * (8 if damage >= 30 else 4) + Vector3.UP * 2
-		stun = 2.2 if hp <= 0 else 0.44
-		skin.play("fall" if hp <= 0 else "hit", stun)
+		stun = 2.2 if hp <= 0 or damage >= 45 else 0.44
+		skin.play("fall" if stun > 1 else "hit", stun)
 	state = temper
+	if damage == 0 and not deputy and game.season.active:
+		state = ["report", "flee", temper].pick_random()
+		if game.season.reputation > 4:
+			state = "flee"
 	timer = 8
 	reported = false
 	repath = 0
@@ -85,7 +89,7 @@ func route(destination):
 	if grid.is_point_solid(start) or grid.is_point_solid(dest):
 		return
 	var blocked = []
-	var vehicle = game.truck
+	var vehicle = game.player.vehicle if game.player.vehicle else game.truck
 	for x in range(-3, 4):
 		for z in range(-3, 4):
 			var tile = cell(vehicle.position) + Vector2i(x, z)
@@ -123,10 +127,10 @@ func _physics_process(dt):
 		hp = 80
 		state = "flee"
 	var speed = 1.2
-	if deputy and game.stars:
+	if deputy and game.stars >= (2 if self == game.backup else 1):
 		state = "chase" if game.seen else "inspect"
 		goal = player.position if game.seen else game.last_seen
-		speed = game.balance.pursuit_speed
+		speed = game.balance.pursuit_speed + (game.stars - 1) * .8
 		if dist < 1.65 and game.seen and (not player.vehicle or abs(player.vehicle.speed) < 1):
 			game.arrest()
 			return
@@ -139,6 +143,10 @@ func _physics_process(dt):
 		else:
 			state = "idle"
 			timer = randf_range(2, 5)
+			if game.season.active and not deputy and game.weather.storm:
+				state = "walk"
+				goal = home
+				timer = 7
 		repath = 0
 	if state == "report":
 		goal = position

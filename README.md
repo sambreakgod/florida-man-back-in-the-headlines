@@ -1,10 +1,18 @@
 # Florida Man · PC Edition
 
-BreakGod Studios | Phase 3 gameplay prototype | Godot 4.3 stable, standard GDScript build
+BreakGod Studios | Phase 4 gameplay prototype | Godot 4.3 stable, standard GDScript build
 
-Jimmy wakes up to the news that Burt won Florida Man of the Month. Take a pink flamingo across the lane and make tomorrow’s front page. Collect 22 stories and overtake Burt in the county standings.
+Jimmy wakes up to the news that Burt won Florida Man of the Month. Take a pink flamingo across the lane and make tomorrow’s front page. Collect 25 stories and overtake Burt in the county standings.
 
 All PC sources live under [pc](pc/). The project is self-contained and uses the Compatibility renderer. No browser code, online services, plugins or asset downloads are required.
+
+## Phase 4 · Swamp assignment
+
+Choose Continue or New Game. On foot with empty hands and no pursuit, press **Esc → Swamp assignment → Go to the pier**. This moves Jimmy to the swamp immediately. Aim at the swimming alligator, the heron and the turtle on the log. Centre each animal and adjust zoom for a better score.
+
+Your first photo of each animal earns a newspaper story. A better shot replaces the photo without awarding duplicate fame. The Gazette stores one 960 × 540 JPEG per species inside the local save. Revisit the assignment to see your album. After a story, press P to take another photo.
+
+![Three photographs captured in Gator Creek](docs/swamp.jpg)
 
 ## Play
 
@@ -18,8 +26,10 @@ Import `pc/project.godot` in Godot 4.3 and press F5. From a shell with that bina
 | Talk, pick up, drop, enter or exit | E | Y |
 | Throw | Q or left click | RB or X |
 | Punch / kick / dodge | Left click / F / C | X / D-pad up / LB |
-| Drive / steer / reverse | ↑ / ← or → / ↓ or WASD |
-| Waypoints | M | Pause → Waypoints | Left stick |
+| Drive / steer / reverse | ↑ / ← or → / ↓ or WASD | Left stick |
+| Waypoints | M | Pause → Waypoints |
+| Field camera | P | D-pad down |
+| Zoom / take photo | E or scroll / Space or left click | Y / A or X |
 | Brake | Space | A |
 | Scrapbook / pause | Tab / Esc | Back / Start |
 

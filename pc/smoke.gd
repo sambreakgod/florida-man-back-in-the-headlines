@@ -32,6 +32,14 @@ func snap(id):
 	get_viewport().get_texture().get_image().save_png("user://" + id + ".png")
 
 
+func spawn_game():
+	game = preload("res://game.tscn").instantiate()
+	game.SAVE = (
+		"user://test-headless.cfg" if DisplayServer.get_name() == "headless" else "user://test.cfg"
+	)
+	add_child(game)
+
+
 func _ready():
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	RenderingServer.render_loop_enabled = true
@@ -39,8 +47,7 @@ func _ready():
 		get_tree().quit(2)
 		return
 	seed(44)
-	game = preload("res://game.tscn").instantiate()
-	add_child(game)
+	spawn_game()
 	await snap("menu")
 	game.ui.settings()
 	check(game.ui.page == "settings", "open settings")
@@ -117,8 +124,7 @@ func _ready():
 	game.queue_free()
 	await ticks(5)
 	seed(44)
-	game = preload("res://game.tscn").instantiate()
-	add_child(game)
+	spawn_game()
 	game.start(true)
 	check(
 		game.stage == 3 and "paradise" in game.articles and game.truck.position.x > 7,
@@ -200,12 +206,12 @@ func _ready():
 	game.save_game()
 	game.queue_free()
 	await ticks(5)
-	game = preload("res://game.tscn").instantiate()
-	add_child(game)
+	spawn_game()
 	game.start(true)
 	await ticks(5)
 	check(not game.pool.active and game.articles.size() == 7, "persist seventh story")
 	await phase_three()
+	await phase_four()
 	print(failed, " failed")
 	get_tree().quit(1 if failed else 0)
 
@@ -379,8 +385,7 @@ func phase_three():
 	game.save_game()
 	game.queue_free()
 	await ticks(20)
-	game = preload("res://game.tscn").instantiate()
-	add_child(game)
+	spawn_game()
 	game.start(true)
 	await ticks(5)
 	check(
@@ -391,3 +396,67 @@ func phase_three():
 		),
 		"reload phase three progress"
 	)
+
+
+func phase_four():
+	var press = game.press
+	var p = game.player
+	game.ui.pause_game()
+	game.ui.field_desk()
+	check(game.ui.page == "desk" and press.shots.is_empty(), "open wildlife desk with empty album")
+	game.stars = 1
+	press.visit()
+	check(not press.active and game.ui.page == "desk", "no escape by camera during pursuit")
+	game.stars = 0
+	press.visit()
+	await ticks(5)
+	check(press.active and press.lens.current and not p.skin.visible, "pier camera takes control")
+	await snap("viewfinder")
+	await tap("use")
+	check(press.zoom == 2, "zoom in")
+	p.pitch = .52
+	await ticks(2)
+	await tap("jump")
+	check(press.shots.is_empty() and press.subject == "", "reject empty sky")
+	await tap("photo")
+	check(not press.active and p.skin.visible and game.ui.hud.visible, "restore movement and HUD")
+	game.weather.hour = 9
+	for id in press.FIELDS.NAMES:
+		if not press.active:
+			press.open()
+		press.zoom = 1
+		press.cycle_zoom({"gator": 0, "heron": 1, "turtle": 2}[id])
+		var offset = press.wildlife.animals[id].global_position - press.lens.global_position
+		p.yaw = atan2(-offset.x, -offset.z)
+		p.pitch = asin(offset.normalized().y)
+		await ticks(3)
+		check(press.subject == id and press.quality > 40, "focus " + id)
+		if DisplayServer.get_name() == "headless":
+			continue
+		RenderingServer.render_loop_enabled = true
+		Input.action_press("jump")
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		Input.action_release("jump")
+		await RenderingServer.frame_post_draw
+		await ticks(40)
+		check(id in game.articles and press.texture(id) != null, "print " + id)
+		await snap("news_" + id)
+		game.ui.resume()
+	if DisplayServer.get_name() == "headless":
+		press.close()
+		return
+	game.queue_free()
+	await ticks(4)
+	spawn_game()
+	game.start(true)
+	await ticks(4)
+	game.ui.field_desk()
+	await snap("album")
+	check(
+		game.articles.size() == 25 and game.press.shots.size() == 3,
+		"restore 25 clippings and three photographs"
+	)
+	for id in game.press.FIELDS.NAMES:
+		var texture = game.press.texture(id)
+		check(texture and texture.get_width() == 960, "decode stored photo " + id)

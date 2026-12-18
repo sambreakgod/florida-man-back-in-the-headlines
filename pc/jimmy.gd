@@ -46,6 +46,8 @@ func _unhandled_input(event):
 
 
 func orbit(delta):
+	if game.press and game.press.active:
+		delta *= game.press.lens.fov / 68.0
 	yaw -= delta.x * Controls.sensitivity
 	pitch = clamp(pitch - delta.y * Controls.sensitivity, -1.15, 0.65)
 
@@ -67,7 +69,15 @@ func camera(dt):
 
 
 func _physics_process(dt):
+	if Input.is_action_just_pressed("photo"):
+		if game.press.active:
+			game.press.close()
+		elif is_on_floor():
+			game.press.open()
 	camera(dt)
+	if game.press.active:
+		game.press.advance(dt)
+		return
 	guide.predict(self, carried, throw_direction())
 	if vehicle:
 		position = vehicle.position

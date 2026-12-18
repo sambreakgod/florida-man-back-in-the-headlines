@@ -1,6 +1,6 @@
 # Asset replacement and licensing
 
-Phase 3 uses a reduced MakeHuman mesh, procedural accessories and placeholder scenery. The character concept image was unavailable. Jimmy’s description informed the cap, vest, arm markings, shorts and shoes. Facial detail, missing teeth, hair, tattoos, fabric damage and realistic anatomy need an art pass. Residents share one skinned body with variations in scale, colour and accessories. The wardrobe shader places clothing by rest coordinates. Seams, hair and hands still need work.
+Phase 4 uses a reduced MakeHuman mesh, procedural accessories and placeholder scenery. The character concept image was unavailable. Jimmy’s description informed the cap, vest, arm markings, shorts and shoes. Facial detail, missing teeth, hair, tattoos, fabric damage and realistic anatomy need an art pass. Residents share one skinned body with variations in scale, colour and accessories. The wardrobe shader places clothing by rest coordinates. Seams, hair and hands still need work.
 
 ## Character pipeline
 
@@ -45,3 +45,7 @@ godot --headless --script "$PWD/../tools/bake.gd"
 ```
 
 Move the generated intermediate `rig.json` out of the project before export. The scripts isolate the body, triangulate, straighten the limbs, reshape clothing, remap weights to eleven joints and store rest coordinates for the wardrobe shader. The model is shared by Jimmy and the residents. See the [CC0 dedication](https://creativecommons.org/publicdomain/zero/1.0/).
+
+## Swamp assignment
+
+The wildlife, pier, reeds and ripples in `pc/wildlife.gd` are original procedural placeholders. The album screenshot in `docs/swamp.jpg` comes from the rendered gameplay test. No third-party wildlife assets are required. Replace the visual children under each animal with a licensed model, keeping its root at the focus point, its species key and its scale in metres. Adjust the framing sizes in `press_camera.gd` if dimensions change.

@@ -20,6 +20,7 @@ var player
 var truck
 var fleet = []
 var season = preload("res://season.gd").new()
+var press
 var weather
 var backup
 var sheriff
@@ -127,6 +128,9 @@ func start(resume):
 	add_child(weather)
 	weather.setup(self)
 	season.setup(self)
+	press = preload("res://press_camera.gd").new()
+	add_child(press)
+	press.setup(self)
 	if resume:
 		restore()
 	ui.resume()
@@ -335,6 +339,7 @@ func arrest():
 
 
 func respawn():
+	press.close()
 	if player.vehicle:
 		player.vehicle.exit(true)
 	player.release(false)
@@ -377,6 +382,7 @@ func save_game():
 		["reputation", season.reputation],
 		["route", season.route],
 		["hour", weather.hour],
+		["photos", press.shots],
 		["broken", park.broken]
 	]:
 		data.set_value("park", pair[0], pair[1])
@@ -389,6 +395,7 @@ func restore():
 	if data.load(SAVE) != OK:
 		say("Save unreadable. Starting fresh.")
 		return
+	press.shots = data.get_value("park", "photos", {})
 	stage = data.get_value("park", "stage", 0)
 	articles = data.get_value("park", "articles", [])
 	player.position = data.get_value("park", "position", Vector3.ZERO)

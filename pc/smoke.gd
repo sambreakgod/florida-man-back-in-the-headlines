@@ -603,9 +603,12 @@ func free_roam():
 
 
 func dispose_game():
+	# The dummy audio mixer runs on wall time even under --fixed-fps.
 	game.set_physics_process(false)
 	game.audio.engine.stop()
 	for channel in game.audio.channels:
 		channel.stop()
+	if DisplayServer.get_name() == "headless":
+		OS.delay_msec(100)
 	await ticks(3)
 	game.queue_free()

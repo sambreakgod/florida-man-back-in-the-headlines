@@ -1,8 +1,18 @@
 # Florida Man · PC Edition
 
-BreakGod Studios | Phase 5 gameplay prototype | Godot 4.3 stable, standard GDScript build
+BreakGod Studios | Phase 6 gameplay prototype | Godot 4.3 stable, standard GDScript build
 
 Free roam in Gator Creek. The goal is the biggest single **Crazy Score** and the most outrageous front page. No assigned mission or required route.
+
+## Phase 6 · Gator Creek in a new light
+
+![Morning on the trailer park lane](docs/phase6-morning.jpg)
+
+[Previous view](docs/phase5-morning.jpg) · [After sunset](docs/phase6-dusk.jpg) · [Swamp](docs/phase6-marsh.jpg)
+
+These are Godot gameplay captures with the HUD and floating text hidden. The over-the-shoulder view has a narrower field of view in Phase 6. Press **F2** (or **Fn + F2** on a Mac with brightness keys) during free roam to toggle the overlay. Pause still works while it is hidden.
+
+Start with High graphics at 1280 × 720. On a slower laptop choose **Esc → Settings → Graphics → Performance** to reduce the 3D resolution to 78% per axis and switch off sun shadows and MSAA. Menu text stays at window resolution. The texture resources are already built. No add-ons, source art downloads or network connection are required to run the game.
 
 ## Try the 76,800-point headline
 

@@ -215,6 +215,7 @@ func _ready():
 	await phase_four()
 	await phase_five()
 	await free_roam()
+	await graphics()
 	game.player.vehicle.exit(true)
 	await ticks(70)
 	await dispose_game()
@@ -612,3 +613,26 @@ func dispose_game():
 		OS.delay_msec(100)
 	await ticks(3)
 	game.queue_free()
+
+
+func graphics():
+	var camera = game.player.get_node("Pivot/Arm/Camera")
+	await arrow(KEY_F2)
+	check(
+		not game.ui.hud.visible and not camera.get_cull_mask_value(2), "hide HUD and floating text"
+	)
+	await arrow(KEY_F2)
+	check(game.ui.hud.visible and camera.get_cull_mask_value(2), "restore HUD and floating text")
+	var prefs = Controls.prefs
+	var high = prefs.get_value("video", "high", true)
+	prefs.set_value("video", "high", false)
+	game.ui.apply_video()
+	check(
+		not game.park.sun.shadow_enabled and get_viewport().scaling_3d_scale < 1,
+		"performance preset"
+	)
+	prefs.set_value("video", "high", true)
+	game.ui.apply_video()
+	check(game.park.sun.shadow_enabled and get_viewport().scaling_3d_scale == 1, "high preset")
+	prefs.set_value("video", "high", high)
+	game.ui.apply_video()

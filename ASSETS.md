@@ -1,6 +1,22 @@
 # Asset replacement and licensing
 
-Phase 5 uses a reduced MakeHuman mesh, procedural accessories and placeholder scenery. The character concept image was unavailable. Jimmy’s description informed the cap, vest, arm markings, shorts and shoes. Facial detail, missing teeth, hair, tattoos, fabric damage and realistic anatomy need an art pass. Residents share one skinned body with variations in scale, colour and accessories. The wardrobe shader places clothing by rest coordinates. Seams, hair and hands still need work.
+Phase 6 uses a reduced MakeHuman mesh, procedural accessories and placeholder scenery. The character concept image was unavailable. Jimmy’s description informed the cap, vest, arm markings, shorts and shoes. Facial detail, missing teeth, hair, tattoos, fabric damage and realistic anatomy need an art pass. Residents share one skinned body with variations in scale, colour and accessories. The wardrobe shader places clothing by rest coordinates. Seams, hair and hands still need work.
+
+## Phase 6 environment resources
+
+The four original PNG atlases in `art_source/` were created for this project with OpenAI image generation. They are synthetic, including the window reflections. No imagery or meshes from commercial games are included. No third-party sky or texture downloads are used. The code and the generated artwork have separate provenance from the MakeHuman base mesh below.
+
+Run this from `pc/` with standard Godot 4.3 to rebuild `media/*.res` after replacing the sources.
+
+```sh
+godot --headless --script "$PWD/../art_source/bake.gd"
+```
+
+The baker cuts atlas regions, blends opposing tile edges, derives normal maps from brightness and generates mipmaps. Adjust the pixel regions for new atlas sizes. The ground and housing inputs are 1254 × 1254. The foliage crops have individual bounds. The sky covers the upper hemisphere with horizontal repetition.
+
+- `plants.gd` builds a shared arched palm crown, crossed grass cards and a distant tree border.
+- `scenery.gd` groups static decorations into MultiMeshes by cell and material. Keep interactive, animated and individually hidden objects outside these groups.
+- `park.gd`, `art.gd` and `weather.gd` bind the materials. Preserve resource names or update their loads. Check daytime, night and storms before committing new source textures and baked resources.
 
 ## Character pipeline
 

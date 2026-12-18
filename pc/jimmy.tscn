@@ -13,4 +13,4 @@ margin = 0.15
 
 [node name="Camera" type="Camera3D" parent="Pivot/Arm"]
 near = 0.06
-fov = 68.0
+fov = 56.0

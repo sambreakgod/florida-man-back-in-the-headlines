@@ -47,7 +47,7 @@ func _unhandled_input(event):
 
 func orbit(delta):
 	if game.press and game.press.active:
-		delta *= game.press.lens.fov / 68.0
+		delta *= game.press.lens.fov / 56.0
 	yaw -= delta.x * Controls.sensitivity
 	pitch = clamp(pitch - delta.y * Controls.sensitivity, -1.15, 0.65)
 

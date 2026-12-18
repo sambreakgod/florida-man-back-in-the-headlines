@@ -104,7 +104,7 @@ func close():
 	var p = game.player
 	p.get_node("Pivot/Arm/Camera").make_current()
 	p.skin.show()
-	ui.hud.visible = ui.page == ""
+	ui.hud.visible = ui.page == "" and not ui.clean_view
 
 
 func cycle_zoom(direction):

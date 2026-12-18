@@ -46,7 +46,8 @@ func advance(dt):
 	rain.position = p + Vector3(-1, 9, 0)
 	wetness = move_toward(wetness, 1.0 if storm else 0.0, dt * .24)
 	game.park.lane.set_shader_parameter("wetness", wetness)
-	Art.material("525453").roughness = lerpf(.9, .21, wetness)
+	game.park.road.set_shader_parameter("wetness", wetness)
+	game.park.sky_mat.set_shader_parameter("overcast", wetness)
 	rain.emitting = (
 		storm
 		and not (
@@ -63,11 +64,14 @@ func advance(dt):
 	flash = lightning
 	var sun = game.park.sun
 	sun.rotation_degrees = Vector3(-28 - 34 * max(0, sin((hour - 6) * PI / 12)), hour * 8 - 110, 0)
-	sun.light_energy = 2.8 if lightning else (.18 + day * (.34 if storm else 1.15))
-	sun.light_color = Color("abc6ff").lerp(Color("ffdfae"), day)
-	env.ambient_light_energy = .37 + .48 * day
-	env.background_energy_multiplier = .055 + day * (.35 if storm else 1.0)
-	env.fog_density = .016 if storm else .004
+	sun.light_energy = 2.8 if lightning else (.18 + day * (.32 if storm else .88))
+	sun.light_color = Color("abc6ff").lerp(
+		Color("ffdfb2").lerp(Color("fff3df"), maxf(0, sin((hour - 6) * PI / 12))), day
+	)
+	env.ambient_light_energy = .26 + .27 * day
+	env.background_energy_multiplier = .24 + day * (.36 if storm else .76)
+	env.fog_density = .017 if storm else .0035
 	env.fog_light_color = Color("223355").lerp(Color("aebabb" if storm else "e2dfc9"), day)
+	game.park.windows.emission_energy_multiplier = .46 * (1. - day)
 	for lamp in lamps:
 		lamp.visible = night or storm

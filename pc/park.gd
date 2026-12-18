@@ -7,6 +7,10 @@ var broken = []
 var mailboxes = []
 var lane
 var sun
+var sky_mat
+var road
+var windows = StandardMaterial3D.new()
+var plants = preload("res://plants.gd").new()
 const SIDING = ["c2bb96", "a8b8ad", "bd9874", "a0b3b7", "c4b797", "98a99a"]
 
 
@@ -15,19 +19,25 @@ func _ready():
 	grid.region = Rect2i(-52, -36, 105, 88)
 	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	grid.update()
+	windows.albedo_texture = preload("res://media/window.res")
+	windows.roughness = .28
+	windows.metallic = .21
+	windows.emission_enabled = true
+	windows.emission_texture = windows.albedo_texture
+	windows.emission = Color("ffb478")
 	lighting()
 	streetscape()
-	tree_line()
-	solid(Vector3(0, -0.25, 7), Vector3(112, 0.5, 94), "85814b", false)
+	plants.border(self)
+	var earth = solid(Vector3(0, -0.25, 7), Vector3(112, 0.5, 94), "85814b", false)
+	earth.get_child(1).material_override = terrain("lawn", 2)
 	for s in [-1, 1]:
-		solid(Vector3(s * 54, 1, 7), Vector3(1, 5, 94), "4a5735")
-		solid(Vector3(0, 1, 7 + s * 45), Vector3(108, 5, 1), "4a5735")
-	lane = ShaderMaterial.new()
-	lane.shader = preload("res://lane.gdshader")
-	lane.set_shader_parameter("grit", Art.grain)
+		solid(Vector3(s * 54, 1, 7), Vector3(1, 5, 94), "4a5735").get_child(1).hide()
+		solid(Vector3(0, 1, 7 + s * 45), Vector3(108, 5, 1), "4a5735").get_child(1).hide()
+	lane = terrain("sand", 0)
+	road = terrain("asphalt", 1)
 	for z in [7, -19, 33]:
 		surface(Vector3(-6, 0.012, z), Vector3(71, 0.02, 6), "c2a278").material_override = lane
-	surface(Vector3(27, 0.05, 7), Vector3(9, 0.04, 89), "525453")
+	surface(Vector3(27, 0.05, 7), Vector3(9, 0.04, 89), "525453").material_override = road
 	for i in 22:
 		surface(Vector3(27, 0.08, i * 4 - 35), Vector3(0.12, 0.015, 2), "ebcd81")
 	for x in [-30, -15, 0, 15]:
@@ -87,6 +97,19 @@ func _ready():
 			for i in 12:
 				weeds(Vector3(x + rng.randf_range(-1, 1), 0, z + rng.randf_range(-1.5, 1.5)))
 
+	preload("res://scenery.gd").batch(self)
+
+
+func terrain(id, kind):
+	var mat = ShaderMaterial.new()
+	mat.shader = preload("res://lane.gdshader")
+	mat.set_shader_parameter("base", load("res://media/" + id + ".res"))
+	mat.set_shader_parameter("relief", load("res://media/" + id + "_n.res"))
+	mat.set_shader_parameter("grass", preload("res://media/lawn.res"))
+	mat.set_shader_parameter("grit", Art.grain)
+	mat.set_shader_parameter("kind", kind)
+	return mat
+
 
 func lighting():
 	sun = DirectionalLight3D.new()
@@ -97,13 +120,18 @@ func lighting():
 	sun.directional_shadow_max_distance = 62
 	add_child(sun)
 	var sky = Sky.new()
-	var sky_mat = ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color("497eae")
-	sky_mat.sky_horizon_color = Color("e8e4cc")
+	sky_mat = ShaderMaterial.new()
+	sky_mat.shader = preload("res://gulf.gdshader")
+	sky_mat.set_shader_parameter("clouds", preload("res://media/sky.res"))
+	sky.radiance_size = Sky.RADIANCE_SIZE_128
+	sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL
 	sky.sky_material = sky_mat
 	var env = Environment.new()
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_exposure = .94
+	env.tonemap_white = 5.0
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("cfdded")
 	env.ambient_light_energy = 0.86
@@ -126,10 +154,12 @@ func solid(p, size, tint, block = true):
 	Art.box(body, Vector3.ZERO, size)
 	var part = Art.piece(body, Vector3.ZERO, size, tint)
 	if tint in SIDING:
-		body.set_meta("trailer",true)
+		body.set_meta("trailer", true)
 		var siding = ShaderMaterial.new()
 		siding.shader = preload("res://siding.gdshader")
 		siding.set_shader_parameter("grime", Art.grain)
+		siding.set_shader_parameter("oxide", preload("res://media/oxide.res"))
+		siding.set_shader_parameter("relief", preload("res://media/oxide_n.res"))
 		siding.set_shader_parameter("tint", Color(tint))
 		part.material_override = siding
 	if block:
@@ -193,7 +223,7 @@ func trailer(x, z):
 			surface(Vector3(2.94 * side, 1.67, 2.32), Vector3(1.92, 1.02, .09), "ccbc92")
 		Art.sign(self, Vector3(2.94, 1.69, 2.24), "RENT DUE\nJUNE 1", .006).rotation.y = PI
 		Art.sign(self, Vector3(-2.94, 1.69, 2.24), "GATOR CREEK\nFISH FRY", .006).rotation.y = PI
-		Art.sign(self, Vector3(0, 2.57, 2.65), "JIMMY" if z == 0 else "BURT", 0.008)
+		Art.sign(self, Vector3(0, 2.46, 3.75), "JIMMY" if z == 0 else "BURT", 0.004)
 		for j in 5:
 			var book = surface(
 				Vector3(-3.8 + j * .23, 1.14, .2),
@@ -221,16 +251,31 @@ func trailer(x, z):
 	solid(p + Vector3.UP * 2.91, Vector3(11.5, 0.22, 5.52), "777672")
 	for side in [-1, 1]:
 		var w = p + Vector3(side * 3, 1.65, s * 2.59)
-		surface(w, Vector3(2.6, 1.28, 0.09), "eee4cc")
-		surface(w + Vector3(0, 0, 0.07 * s), Vector3(2.39, 1.1, 0.08), "30434a")
-		for j in 5:
-			surface(w + Vector3(0, 0.4 - j * 0.17, 0.13 * s), Vector3(2.4, 0.052, 0.032), "949183").rotation.z = (
-				0.03 * j
+		for pane in [-1, 1]:
+			var glass = surface(
+				w + Vector3(pane * .638, 0, .047 * s), Vector3(1.26, 1.28, .08), "30434a"
+			)
+			glass.material_override = windows
+		surface(w + Vector3(0, -.673, .03 * s), Vector3(2.68, .073, .26), "eee4cc")
+		surface(w + Vector3(0, .69, .03 * s), Vector3(2.68, .08, .26), "777672")
+		var frame = p + Vector3(side * 1.04, 1.26, s * 2.63)
+		surface(frame, Vector3(.082, 2.52, .112), "eee4cc")
+		surface(frame + Vector3(0, .62, s * .54), Vector3(.044, 1.62, .044), "777672").rotation.x = (
+			.73 * s
+		)
+		for j in 4:
+			surface(
+				p + Vector3(side * 5.46, .31 + j * .64, 2.54 * s), Vector3(.075, .62, .14), "777672"
 			)
 		surface(p + Vector3(side * 3.25, 0.53, s * 2.59), Vector3(4.5, 0.4, 0.06), "985b41")
 		for i in 5:
 			weeds(p + Vector3(side * rng.randf_range(1.5, 5.4), 0, s * 2.99))
 	surface(p + Vector3(0, 2.62, s * 3.1), Vector3(3.6, 0.12, 1.2), "966045").rotation.x = 0.17 * s
+	surface(p + Vector3(0, 2.46, s * 3.715), Vector3(1.04, .28, .055), "654737")
+	for vent in 2:
+		var base = p + Vector3(2.1 + vent * .42, 3.17, -s * 1.46)
+		Art.piece(self, base, Vector3(.18, .48, .18), "777672", "tube")
+		Art.piece(self, base + Vector3.UP * .26, Vector3(.28, .08, .28), "654737", "tube")
 	var rail = solid(p + Vector3(-6, .57, .5), Vector3(.14, .15, 5.6), "795d44")
 	rail.set_meta("fence", fences.size())
 	fences.append(rail)
@@ -266,6 +311,12 @@ func trailer(x, z):
 
 
 func storefront(x, z, title):
+	for i in 7:
+		var pane = surface(Vector3(x - 6.25, 1.63, z - 3 + i), Vector3(.04, 2.11, .97), "30434a")
+		pane.material_override = windows
+		surface(Vector3(x - 6.3, 1.62, z - 3.5 + i), Vector3(.09, 2.21, .055), "777672")
+	surface(Vector3(x - 6.25, .37, z), Vector3(.63, .38, 9.25), "c4bda7")
+	surface(Vector3(x - 6.73, 2.86, z), Vector3(1.88, .12, 9.3), "966045").rotation.z = .14
 	solid(Vector3(x, 2, z), Vector3(12, 4, 9), "c2ac88")
 	solid(Vector3(x, 4, z), Vector3(12.4, 0.36, 9.4), "663d2a")
 	surface(Vector3(x - 6.1, 1.6, z), Vector3(0.26, 2.3, 7), "30434a")
@@ -287,19 +338,11 @@ func wreck(p):
 func palm(p):
 	var h = rng.randf_range(5, 10)
 	var trunk = solid(p + Vector3.UP * h / 2, Vector3(0.32, h, 0.32), "705438")
-	for i in 11:
-		var frond = Art.joint(trunk, Vector3.UP * h / 2)
-		frond.rotation.y = i * 2.4
-		frond.rotation.x = rng.randf_range(-0.2, 0.78)
-		Art.piece(frond, Vector3(0, 0, 1.2), Vector3(0.69, 0.23, 2.8), "65743a", "egg")
-		Art.piece(frond, Vector3(0, -0.31, 2.78), Vector3(0.52, 0.11, 1.8), "586730", "egg").rotation.x = 0.43
+	plants.palm(trunk, h)
 
 
 func weeds(p):
-	for i in 4:
-		Art.piece(self, p + Vector3(0, 0.22, 0), Vector3(0.16, rng.randf_range(0.4, 0.98), 0.15), "6b7435", "cone").rotation = Vector3(
-			randf() - 0.5, 0, randf() - 0.5
-		)
+	plants.tuft(self, p)
 
 
 func streetscape():
@@ -347,30 +390,6 @@ func streetscape():
 	grass.multimesh = batch
 	grass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(grass)
-
-
-func tree_line():
-	# Layered cypress crowns beyond the playable fence.
-	var random = RandomNumberGenerator.new()
-	random.seed = 515
-	var canopy = ShaderMaterial.new()
-	canopy.shader = preload("res://canopy.gdshader")
-	canopy.set_shader_parameter("grain", Art.grain)
-	for i in 68:
-		var origin = Vector3(i * 1.82 - 62, 0, random.randf_range(53, 60))
-		var h = random.randf_range(4, 13)
-		Art.piece(self, origin + Vector3.UP * h * .44, Vector3(.46, h, .46), "534733", "tube")
-		for n in 3:
-			var p = (
-				origin
-				+ Vector3(random.randf_range(-1.6, 1.6), h - n, random.randf_range(-1.6, 1.6))
-			)
-			var crown = Art.piece(self, p, Vector3(4.1, 4.6, 4.1), "465936", "egg")
-			crown.material_override = canopy
-			crown.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	for i in 38:
-		var p = Vector3(i * 2.87 - 53, 1.4, 49)
-		Art.piece(self, p, Vector3(4.3, random.randf_range(2, 6), 3.2), "4e6236", "egg").material_override = canopy
 
 
 func break_near(pos, aim):

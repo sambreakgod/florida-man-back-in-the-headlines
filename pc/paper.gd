@@ -1,5 +1,20 @@
 extends RefCounted
 const STORIES = {
+	"boot":
+	[
+		"Florida Man catches sole in freshwater",
+		"The county weighed the boot twice. Jimmy insists its mate is still out there and has asked for a larger net."
+	],
+	"bass":
+	[
+		"Florida Man releases bass on bail",
+		"Jimmy accused the fish of stealing bait. The hearing lasted seven seconds before the defendant slipped through his fingers."
+	],
+	"catfish":
+	[
+		"Florida Man loses moustache contest to fish",
+		"Burt demanded a recount. The judges counted eight whiskers on the catfish and three on Jimmy."
+	],
 	"gator":
 	[
 		"Florida Man shoots gator with a camera",

@@ -53,6 +53,8 @@ func _ready():
 	check(game.ui.page == "settings", "open settings")
 	game.ui.back()
 	game.start(false)
+	# Keep the conversation fixture at home despite randomized resident schedules.
+	game.residents[0].timer = 12
 	var p = game.player
 	await ticks(10)
 	check(
@@ -77,7 +79,7 @@ func _ready():
 	await tap("left", 17)
 	await tap("forward", 19)
 	await tap("use")
-	check(game.stage == 1, "talk to Burt")
+	check("Burt" in game.season.friends, "talk to Burt")
 	p.orbit(Vector2(PI / Controls.sensitivity, 0))
 	await ticks(24)
 	await tap("forward", 50)
@@ -87,7 +89,9 @@ func _ready():
 	await ticks(26)
 	await tap("toss")
 	await ticks(60)
-	check(game.stage == 3 and "paradise" in game.articles, "throw into yard and unlock")
+	check("paradise" in game.articles, "throw into yard and unlock")
+	game.ui.reveal("paradise")
+	await ticks(40)
 	await snap("article")
 	if game.ui.page == "reveal":
 		var paper = game.ui.panel.get_child(0)
@@ -121,15 +125,12 @@ func _ready():
 	await tap("use")
 	check(not p.vehicle, "brake and exit")
 	game.save_game()
-	game.queue_free()
+	await dispose_game()
 	await ticks(5)
 	seed(44)
 	spawn_game()
 	game.start(true)
-	check(
-		game.stage == 3 and "paradise" in game.articles and game.truck.position.x > 7,
-		"reload fresh scene"
-	)
+	check("paradise" in game.articles and game.truck.position.x > 7, "reload fresh scene")
 	p = game.player
 	game.ui.pause_game()
 	check(get_tree().paused, "pause game")
@@ -174,7 +175,7 @@ func _ready():
 	game.ui.resume()
 	game.respawn()
 	var pool = game.pool
-	check(pool.active, "pool challenge unlocked from checkpoint")
+	check(pool.active, "pool available in free roam")
 	p.position = Vector3(5, .1, 18.24)
 	p.yaw = PI
 	p.pivot.rotation.y = PI
@@ -201,17 +202,23 @@ func _ready():
 	await snap("pool")
 	await tap("toss")
 	await ticks(90)
-	check("pool" in game.articles and game.ui.page == "reveal", "land cone inside ring")
+	check("pool" in game.articles and game.ui.page == "", "land cone inside ring")
 	game.ui.resume()
 	game.save_game()
-	game.queue_free()
+	await dispose_game()
 	await ticks(5)
 	spawn_game()
 	game.start(true)
 	await ticks(5)
-	check(not game.pool.active and game.articles.size() == 7, "persist seventh story")
+	check(game.pool.active and game.articles.size() == 7, "persist seventh story")
 	await phase_three()
 	await phase_four()
+	await phase_five()
+	await free_roam()
+	game.player.vehicle.exit(true)
+	await ticks(70)
+	await dispose_game()
+	await ticks(8)
 	print(failed, " failed")
 	get_tree().quit(1 if failed else 0)
 
@@ -281,7 +288,7 @@ func phase_three():
 	p.pitch = -.22
 	await ticks(10)
 	await tap("use")
-	check(p.carried == s.bottle, "collect mission bottle")
+	check(p.carried == s.bottle, "collect bottle")
 	p.position = Vector3(-20, .1, 30)
 	p.yaw = PI
 	p.pivot.rotation.y = PI
@@ -383,7 +390,7 @@ func phase_three():
 	game.ui.resume()
 	check(game.articles.size() == 22 and s.rank_place() == 1, "all stories and annual title")
 	game.save_game()
-	game.queue_free()
+	await dispose_game()
 	await ticks(20)
 	spawn_game()
 	game.start(true)
@@ -446,7 +453,7 @@ func phase_four():
 	if DisplayServer.get_name() == "headless":
 		press.close()
 		return
-	game.queue_free()
+	await dispose_game()
 	await ticks(4)
 	spawn_game()
 	game.start(true)
@@ -460,3 +467,148 @@ func phase_four():
 	for id in game.press.FIELDS.NAMES:
 		var texture = game.press.texture(id)
 		check(texture and texture.get_width() == 960, "decode stored photo " + id)
+
+
+func phase_five():
+	game.ui.resume()
+	game.ui.pause_game()
+	game.stars = 1
+	game.ui.start_fishing()
+	check(not game.ui.fishing, "fishing blocked in pursuit")
+	game.stars = 0
+	game.ui.start_fishing()
+	var f = game.ui.fishing
+	await ticks(10)
+	check(f.camera.current and get_tree().paused, "pier camera and paused park")
+	await snap("casting")
+	await tap("jump")
+	check(f.state == f.FLIGHT, "cast with jump action")
+	await ticks(36)
+	await tap("jump")
+	check(f.state == f.LOST, "early hook loses bait")
+	f.advance(.5, true, true)
+	f.advance(.1, true, true)
+	f.advance(.6, false, false)
+	f.advance(4, false, false)
+	f.advance(1.5, false, false)
+	check(f.state == f.LOST, "missed bite expires")
+	for held in [true, false]:
+		f.state = f.REEL
+		f.tension = .5
+		f.advance(2, false, held)
+		check(f.state == f.LOST, "snap or slack " + str(held))
+	f.finish()
+	check(game.player.skin.visible and not get_tree().paused, "return from fishing")
+	var before = game.articles.size()
+	for i in 3:
+		game.ui.pause_game()
+		game.ui.start_fishing()
+		f = game.ui.fishing
+		f.advance((i + .5) / 3 / .62, true, true)
+		f.advance(.6, false, false)
+		f.advance(4, false, false)
+		check(f.zone == i and f.state == f.BITE, "bite in zone " + str(i))
+		f.advance(.1, true, true)
+		for tick in 600:
+			f.advance(1. / 60, false, f.tension < .62)
+			if tick == 55 and i == 1:
+				await snap("reeling")
+			if f.state != f.REEL:
+				break
+		check(f.state == f.LANDED, "land " + f.IDS[i])
+		f.advance(.5, true, true)
+		check(
+			game.articles.size() == before + i + 1 and game.ui.page == "reveal",
+			"publish catch " + str(i)
+		)
+		game.ui.resume()
+	game.ui.pause_game()
+	game.ui.start_fishing()
+	f = game.ui.fishing
+	var record = game.records.boot
+	f.mass = record * .5
+	f.land()
+	check(game.records.boot == record, "keep heavier catch")
+	f.mass = record + .5
+	f.land()
+	f.finish()
+	check(
+		game.records.boot > record and game.articles.size() == before + 3,
+		"improve without duplicate"
+	)
+	await dispose_game()
+	await ticks(4)
+	spawn_game()
+	game.start(true)
+	check(
+		(
+			game.records.size() == 3
+			and game.records.boot > record
+			and game.articles.size() == before + 3
+		),
+		"reload catch records"
+	)
+
+
+func free_roam():
+	await dispose_game()
+	await ticks(4)
+	spawn_game()
+	game.start(false)
+	await ticks(3)
+	check(not game.marker.visible and game.pool.active, "free roam with no forced waypoint")
+	var c = game.crazy
+	game.ui.pause_game()
+	game.ui.change_outfit()
+	game.ui.ride()
+	check(game.player.vehicle == game.fleet[3], "ride mower")
+	game.press.wildlife.age = TAU / .39 - 2.15
+	await tap("forward", 104)
+	check("launch" in c.actions and c.burn > 0, "burning pier jump")
+	await snap("jump5")
+	await tap("forward", 27)
+	check("gator" in c.actions and c.score() == 40 * 4 * 5 * 8 * 12, "mower dress fire gator combo")
+	var score = c.score()
+	c.add("launch")
+	check(score == c.score(), "repeat stunt ignored")
+	c.advance(13)
+	check(c.best() == score and c.score() == 0, "file on timeout")
+	game.ui.book()
+	game.ui.read_story(c.last)
+	await ticks(3)
+	var sheet = game.ui.panel.get_child(0)
+	check(
+		sheet.get_child(3).size.x <= 924 and sheet.get_child(4).size.x <= 924,
+		"combo headline and factors fit"
+	)
+	await snap("headline5")
+	await dispose_game()
+	await ticks(4)
+	spawn_game()
+	game.start(true)
+	check(game.crazy.best() == score and game.crazy.dressed, "reload crazy score")
+
+	var fresh = game.crazy
+	game.fleet[2].interact(game.player)
+	fresh.add("reverse")
+	check(fresh.score() == 10 * 4 * 2, "sedan and dress")
+	fresh.advance(8)
+	fresh.add("reverse")
+	check(fresh.remaining < 5, "duplicate cannot extend time")
+	for i in 3:
+		fresh.collision(game.residents[i])
+	check(fresh.remaining == 12 and fresh.score() == 10 * 4 * 2 * 4 * 9, "distinct crowd combo")
+	fresh.file()
+	check(fresh.best() == score and fresh.history.size() == 2, "keep personal best")
+
+
+func dispose_game():
+	# The dummy audio mixer runs on wall time even under --fixed-fps.
+	game.set_physics_process(false)
+	game.audio.engine.stop()
+	for channel in game.audio.channels:
+		channel.stop()
+	if DisplayServer.get_name() == "headless":
+		OS.delay_msec(100)
+	await ticks(3)
+	game.queue_free()

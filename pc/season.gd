@@ -1,5 +1,4 @@
 extends RefCounted
-# The clipping IDs double as completed mission flags on older saves.
 const GATES = [Vector3(27, 0, -13), Vector3(27, 0, 8), Vector3(27, 0, 30)]
 const SHOP = Vector3(32, 0, 1)
 const MARSH = Vector3(-20, 0, 39)
@@ -19,23 +18,16 @@ var route = 0
 var reputation = 0
 var friends = []
 var waypoint = ""
-var title = ""
-var instruction = ""
 var sprint = 0.0
 var flight = 0.0
 var parcel
 var bottle
-var gate_sign
-var active = false
 
 
 func setup(world):
 	game = world
 	parcel = game.props[2]
 	bottle = game.props[6]
-	gate_sign = Art.sign(game, Vector3.ZERO, "", .007)
-	gate_sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	gate_sign.hide()
 	for point in GATES:
 		for side in [-1, 1]:
 			Art.piece(
@@ -75,73 +67,35 @@ func visit(actor):
 
 
 func record(id):
-	if active and not game.articles.has(id):
+	if not game.articles.has(id):
 		game.unlock(id)
 		return true
 	return false
 
 
 func advance(dt):
-	active = "pool" in game.articles
-	if not active:
-		return
 	var p = game.player
 	var pos = p.position
 	var van = game.fleet[1]
-	title = ""
-	gate_sign.hide()
-	if not "parcel" in game.articles:
-		title = "SPECIAL DELIVERY"
-		instruction = "Pick up the box outside Jimmy’s home."
-		marker(parcel.position, "PARCEL")
-		if p.carried == parcel:
-			marker(SHOP, "CREEK MART")
-			instruction = "Drop the box in the gold circle at Creek Mart."
-		elif parcel.position.distance_to(SHOP) < 2 and parcel.linear_velocity.length() < 1.5:
-			reputation += 5
-			record("parcel")
-			return
-		elif parcel.position.y < -2 or parcel.position.y > 3:
-			reset_prop(parcel, Vector3(-2, .6, 4))
-	elif not "express" in game.articles:
-		title = "THE COUNTY EXPRESS"
-		instruction = "Get in the green delivery van at Gator Gas."
-		marker(van.position, "DELIVERY VAN")
-		if p.vehicle == van:
-			var point = GATES[route]
-			var distance = Vector2(pos.x - point.x, pos.z - point.z).length()
-			instruction = "Drive through the orange posts   •   %d / 3" % (route + 1)
-			marker(point, "CHECKPOINT")
-			gate_sign.visible = true
-			gate_sign.position = point + Vector3.UP * 3.2
-			gate_sign.text = "EXPRESS   %d / 3" % (route + 1)
-			if distance < 3.35 and abs(van.speed) > 1:
-				route += 1
-				game.audio.cue("press")
-				if route == GATES.size():
-					reputation += 5
-					record("express")
-				else:
-					game.save_game()
-				return
-	elif not "deposit" in game.articles:
-		title = "MESSAGE IN A BOTTLE"
-		instruction = "Collect Jimmy’s bottle for the swamp mail run."
-		marker(bottle.position, "BOTTLE")
-		if p.carried == bottle:
-			instruction = "Throw it into the gold circle in the marsh."
-			marker(MARSH, "SWAMP MAIL")
-			flight = 0
-		elif flight > 0:
-			flight -= dt
-			if bottle.position.distance_to(MARSH) < 2 and bottle.position.y < .5:
-				record("deposit")
-				return
-			if flight <= 0:
-				reset_prop(bottle, Vector3(-20, .5, 34))
-				game.say("Returned to sender. Try again from the bank.")
-		elif bottle.position.y < -1 or bottle.position.y > 3:
-			reset_prop(bottle, Vector3(3, .6, 4))
+	if (
+		p.carried != parcel
+		and parcel.position.distance_to(SHOP) < 2
+		and parcel.linear_velocity.length() < 1.5
+	):
+		record("parcel")
+	if (
+		p.vehicle == van
+		and route < GATES.size()
+		and pos.distance_to(GATES[route]) < 3.35
+		and abs(van.speed) > 1
+	):
+		route += 1
+		if route == GATES.size():
+			record("express")
+	if flight > 0:
+		flight -= dt
+		if bottle.position.distance_to(MARSH) < 2 and bottle.position.y < .5:
+			record("deposit")
 	if not game.park.broken.is_empty() and record("fence"):
 		return
 	if friends.size() >= 5 and record("mayor"):
@@ -169,13 +123,6 @@ func advance(dt):
 			record("runner")
 	else:
 		sprint = 0
-
-
-func reset_prop(prop, where):
-	prop.position = where
-	prop.linear_velocity = Vector3.ZERO
-	prop.angular_velocity = Vector3.ZERO
-	prop.sleeping = false
 
 
 func show_waypoint():

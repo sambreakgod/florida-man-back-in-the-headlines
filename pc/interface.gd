@@ -3,6 +3,7 @@ const NEWS = preload("res://paper.gd").STORIES
 const CREAM = Color("f6edcf")
 const AMBER = Color("ffc65b")
 const INK = Color("10292a")
+var fishing
 var game
 var menu
 var hud
@@ -119,7 +120,7 @@ func home():
 	label(panel, "B R E A K G O D    /    S T U D I O S", 76, 64, 15, AMBER)
 	label(panel, "FLORIDA", 68, 114, 96, CREAM, serif)
 	label(panel, "MAN", 68, 214, 106, AMBER, serif)
-	label(panel, "GATOR CREEK     •     PHASE 4", 78, 363, 17)
+	label(panel, "GATOR CREEK     •     FREE ROAM   /   05", 78, 363, 17)
 	button("New Game", 78, 435, new_game).grab_focus()
 	button("Continue", 78, 487, func(): game.start(true)).disabled = not FileAccess.file_exists(
 		game.SAVE
@@ -151,6 +152,15 @@ func pause_game():
 	label(panel, "Gator Creek", 78, 90, 72, CREAM, serif)
 	button("Resume", 80, 250, resume).grab_focus()
 	button(
+		"Change into dress   ×4" if not game.crazy.dressed else "Change into shorts",
+		485,
+		250,
+		change_outfit
+	)
+	button("Leopard mower   ×40", 485, 305, ride).disabled = not game.press.ready_to_shoot()
+	label(panel, "Drive straight off the pier. Time the landing.", 485, 365, 17, AMBER)
+	label(panel, "The burning barrel adds ×5 for nine seconds.", 485, 396, 17)
+	button(
 		"Save game",
 		80,
 		305,
@@ -158,15 +168,61 @@ func pause_game():
 			game.save_game()
 			resume()
 	)
-	button("Scrapbook", 80, 360, book)
+	button("Crazy scores", 80, 360, book)
 	button("Settings", 80, 415, settings)
 	button("Waypoints   /   M", 80, 470, destinations)
 	button("Swamp assignment", 80, 525, field_desk)
 	button("Save & quit", 80, 580, quit)
+	var fish = button("Pier fishing", 485, 525, start_fishing)
+	fish.disabled = not game.press.ready_to_shoot()
+	label(
+		panel,
+		(
+			"On foot with empty hands and no pursuit."
+			if fish.disabled
+			else "Cast for three local stories."
+		),
+		485,
+		582,
+		17,
+		AMBER
+	)
+
+
+func change_outfit():
+	game.crazy.dressed = not game.crazy.dressed
+	game.crazy.dress.visible = game.crazy.dressed
+	pause_game()
+
+
+func ride():
+	if not game.press.ready_to_shoot():
+		return
+	game.crazy.file()
+	var mower = game.fleet[3]
+	mower.position = Vector3(-13, .1, 30)
+	mower.rotation = Vector3(0, PI, 0)
+	mower.velocity = Vector3.ZERO
+	mower.speed = 0
+	mower.air = 0
+	game.player.position = mower.position
+	mower.interact(game.player)
+	resume()
+
+
+func start_fishing():
+	if not game.press.ready_to_shoot():
+		return
+	begin("fish")
+	panel.color = Color.TRANSPARENT
+	fishing = preload("res://fishing.gd").new()
+	panel.add_child(fishing)
+	fishing.setup(game)
 
 
 func quit():
 	if game.player:
+		game.crazy.file()
 		game.save_game()
 	get_tree().quit()
 
@@ -192,6 +248,11 @@ func _input(event):
 		(event.is_action_pressed("ui_cancel") and (page != "" or event is InputEventKey))
 		or (event is InputEventJoypadButton and event.button_index == JOY_BUTTON_START)
 	)
+	if fishing:
+		if cancel:
+			fishing.finish()
+		get_viewport().set_input_as_handled()
+		return
 	if game.press and game.press.active and page == "":
 		if cancel:
 			game.press.close()
@@ -326,6 +387,76 @@ func rebind(a):
 
 func book():
 	begin("book")
+	var c = game.crazy
+	label(panel, "The Gator Creek Gazette", 76, 36, 54, CREAM, serif)
+	label(panel, "CRAZY SCORE    /    PERSONAL BEST   %d" % c.best(), 80, 119, 19, AMBER)
+	if c.last.is_empty():
+		label(panel, "Your front page is blank.", 80, 198, 36, CREAM, serif)
+		label(
+			panel,
+			"Throw a flamingo, jump in a storm or crash a van. Each new stunt multiplies your score.",
+			80,
+			275,
+			19
+		)
+		label(
+			panel,
+			"Esc opens the wardrobe and the leopard mower. Go 12 seconds without a new stunt to file.",
+			80,
+			318,
+			19
+		)
+	else:
+		var rows = [c.last]
+		for story in c.history:
+			if story != c.last:
+				rows.append(story)
+		for i in rows.size():
+			var story = rows[i]
+			var text = (
+				("LATEST   /   " if i == 0 else "") + str(story.score) + "    " + story.headline
+			)
+			var b = button(text, 80, 168 + i * 68, read_story.bind(story), 1110)
+			b.clip_text = true
+			b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	button("Return to park", 80, 620, resume).grab_focus()
+	button("Local clippings", 465, 620, clippings)
+	button("Swamp photos", 850, 620, field_desk)
+
+
+func read_story(story):
+	begin("article")
+	var page_rect = rect(panel, 130, 52, 1020, 542, CREAM)
+	label(page_rect, "The Gator Creek Gazette", 48, 22, 55, INK, serif)
+	rect(page_rect, 48, 106, 924, 4, INK)
+	label(
+		page_rect,
+		"BREAKING NEWS     /     %d CRAZY POINTS" % story.score,
+		48,
+		126,
+		19,
+		Color("913524")
+	)
+	var title = label(page_rect, "", 48, 173, 30, INK, serif)
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	title.size = Vector2(924, 202)
+	title.text = story.headline
+	var breakdown = label(page_rect, "", 48, 389, 18, INK)
+	breakdown.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	breakdown.size = Vector2(924, 128)
+	breakdown.text = story.detail
+	rect(page_rect, 48, 361, 924, 2, INK)
+	var quote = label(page_rect, "", 48, 292, 21, INK, serif)
+	quote.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	quote.size = Vector2(924, 65)
+	quote.text = story.get("quote", "")
+	if story.headline.length() > 120:
+		quote.hide()
+	button("Back to scores", 464, 625, book).grab_focus()
+
+
+func clippings():
+	begin("book")
 	var season = game.season
 	var winner = season.rank_place() == 1
 	label(panel, "Florida Man of the Year" if winner else "The Scrapbook", 76, 37, 50, CREAM, serif)
@@ -392,7 +523,7 @@ func destinations():
 		if i == 0:
 			b.grab_focus()
 		i += 1
-	button("Track mission", 80, 506, travel.bind(""))
+	button("Clear waypoint", 80, 506, travel.bind(""))
 	button("Back", 80, 580, resume)
 	var big = preload("res://radar.gd").new()
 	big.game = game
@@ -447,7 +578,7 @@ func reveal(id, reading = false):
 		18,
 		AMBER
 	)
-	var tween = create_tween().set_parallel()
+	var tween = paper.create_tween().set_parallel()
 	tween.tween_property(paper, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(
 		Tween.EASE_OUT
 	)
@@ -458,7 +589,8 @@ func reveal(id, reading = false):
 	stamp.pivot_offset = Vector2(83, 14)
 	stamp.scale = Vector2.ZERO
 	(
-		create_tween()
+		paper
+		. create_tween()
 		. tween_property(stamp, "scale", Vector2.ONE, .19)
 		. set_delay(.4)
 		. set_trans(Tween.TRANS_BACK)
@@ -471,9 +603,9 @@ func _process(dt):
 		return
 	var p = game.player
 	tutorial.text = ""
-	if game.clock < 18 and game.stage == 0:
+	if game.clock < 18 and game.crazy.remaining <= 0:
 		tutorial.text = (
-			"Walk  ↑ ↓ ← →    /    Jog  %s %s %s %s    /    Mouse to look    /    %s  Sprint    /    Esc  Swamp assignment"
+			"Walk  ↑ ↓ ← →    /    Jog  %s %s %s %s    /    Mouse to look    /    %s  Sprint    /    Esc  Dress & mower"
 			% [
 				Controls.hint("forward"),
 				Controls.hint("left"),
@@ -484,33 +616,37 @@ func _process(dt):
 		)
 	message_time -= dt
 	message.visible = message_time > 0
-	var steps = [
-		"Walk outside and speak to Burt across the lane.",
-		"Pick up the pink flamingo by your front door.",
-		"Face Burt's yard from the lane. Throw the bird!",
-		"Explore Gator Creek   •   %d / %d headlines" % [game.articles.size(), NEWS.size()]
-	]
+	var c = game.crazy
 	objective.text = (
-		("ANOTHER DAY IN PARADISE" if game.stage < 3 else "FLORIDA MAN OF THE YEAR")
-		+ "\n"
-		+ steps[game.stage]
+		"FREE ROAM    /    BEST   %d\nChain stunts to multiply your crazy score." % c.best()
 	)
-	if game.pool.active:
-		objective.text = "THE GATOR CREEK OPEN\n" + game.pool.objective
-	if game.season.title != "":
-		objective.text = game.season.title + "\n" + game.season.instruction
+	if c.remaining > 0:
+		objective.text = (
+			"CRAZY   %d    /    %.1f s    /    BEST   %d\n%s"
+			% [c.score(), c.remaining, c.best(), c.live_line()]
+		)
+	elif not c.last.is_empty():
+		objective.text = (
+			"LAST   %d    /    BEST   %d\n%s" % [c.last.score, c.best(), c.last.headline.left(42)]
+		)
 	radar.queue_redraw()
 	var hour = game.weather.hour
 	details.text = (
-		"%02d:%02d   /   %s   /   M  MAP\nFAME  %d     •     RANK  #%d"
+		"%02d:%02d   /   %s   /   M  MAP"
 		% [
 			int(hour),
 			int(hour * 60) % 60,
-			"STORM" if game.weather.storm else ("NIGHT" if game.weather.night else "CLEAR"),
-			game.season.fame(),
-			game.season.rank_place()
+			"STORM" if game.weather.storm else ("NIGHT" if game.weather.night else "CLEAR")
 		]
 	)
+	var modifiers = []
+	if p.vehicle:
+		modifiers.append("Ride ×%d" % c.VEHICLES[p.vehicle.model][0])
+	if c.dressed:
+		modifiers.append("Dress ×4")
+	if c.burn > 0:
+		modifiers.append("Fire ×5")
+	details.text += "\n" + "   ".join(modifiers)
 	bearing.text = ""
 	if game.marker.visible:
 		var offset = p.pivot.global_basis.inverse() * (game.marker.position - p.position)
@@ -547,7 +683,7 @@ func _process(dt):
 
 func flip(delta):
 	sheet += delta
-	book()
+	clippings()
 
 
 func travel(place):

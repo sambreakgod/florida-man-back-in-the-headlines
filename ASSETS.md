@@ -1,6 +1,6 @@
 # Asset replacement and licensing
 
-Phase 4 uses a reduced MakeHuman mesh, procedural accessories and placeholder scenery. The character concept image was unavailable. Jimmy’s description informed the cap, vest, arm markings, shorts and shoes. Facial detail, missing teeth, hair, tattoos, fabric damage and realistic anatomy need an art pass. Residents share one skinned body with variations in scale, colour and accessories. The wardrobe shader places clothing by rest coordinates. Seams, hair and hands still need work.
+Phase 5 uses a reduced MakeHuman mesh, procedural accessories and placeholder scenery. The character concept image was unavailable. Jimmy’s description informed the cap, vest, arm markings, shorts and shoes. Facial detail, missing teeth, hair, tattoos, fabric damage and realistic anatomy need an art pass. Residents share one skinned body with variations in scale, colour and accessories. The wardrobe shader places clothing by rest coordinates. Seams, hair and hands still need work.
 
 ## Character pipeline
 
@@ -49,3 +49,7 @@ Move the generated intermediate `rig.json` out of the project before export. The
 ## Swamp assignment
 
 The wildlife, pier, reeds and ripples in `pc/wildlife.gd` are original procedural placeholders. The album screenshot in `docs/swamp.jpg` comes from the rendered gameplay test. No third-party wildlife assets are required. Replace the visual children under each animal with a licensed model, keeping its root at the focus point, its species key and its scale in metres. Adjust the framing sizes in `press_camera.gd` if dimensions change.
+
+## Free roam
+
+The mower and spots in `truck.gd`, dress and fire particles in `crazy.gd`, and fishing overlay in `fishing.gd` are original procedural placeholders. Replace the mower visuals in `build_mower` while keeping hood and wheel references. Replace the dress with a skinned garment attached to Jimmy. The headline image is an in-engine screenshot. No external headline generator or new third-party assets are used.

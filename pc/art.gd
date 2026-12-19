@@ -27,6 +27,47 @@ func material(tint):
 		mat.uv1_triplanar = true
 		mat.uv1_world_triplanar = true
 		mat.uv1_scale = Vector3(0.31, 0.18, 0.31)
+		var id = ""
+		if (
+			tint
+			in [
+				"68503b",
+				"705438",
+				"795d44",
+				"826549",
+				"73503a",
+				"654e40",
+				"886243",
+				"73563c",
+				"654737",
+				"86674d",
+				"805537",
+				"764738"
+			]
+		):
+			id = "boards"
+		elif tint in ["777672", "966045", "985b41", "954327", "b3b19e", "b77851"]:
+			id = "tin"
+		elif tint in ["c4bda7", "c2ac88", "8b7055", "ded5b6", "bfb999"]:
+			id = "cement"
+		elif (
+			tint in ["994931", "864b34", "345548", "525f77", "7f412b", "953827", "753727", "663d2a"]
+		):
+			id = "oxide"
+		if id != "":
+			mat.albedo_texture = load("res://media/" + id + ".res")
+			mat.normal_enabled = true
+			mat.normal_texture = load("res://media/" + id + "_n.res")
+			mat.normal_scale = .65
+			mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+			mat.uv1_scale = Vector3(.55, .42, .55)
+			mat.albedo_color = mat.albedo_color.lightened(.34 if id == "boards" else .12)
+			if id == "oxide":
+				mat.uv1_world_triplanar = false
+				mat.uv1_triplanar = false
+				mat.uv1_scale = Vector3.ONE
+				mat.roughness = .51
+				mat.metallic = .28
 		materials[tint] = mat
 	return materials[tint]
 

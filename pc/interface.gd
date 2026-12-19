@@ -3,6 +3,7 @@ const NEWS = preload("res://paper.gd").STORIES
 const CREAM = Color("f6edcf")
 const AMBER = Color("ffc65b")
 const INK = Color("10292a")
+var clean_view = false
 var fishing
 var game
 var menu
@@ -36,15 +37,16 @@ func _ready():
 	radar = preload("res://radar.gd").new()
 	radar.game = game
 	hud.add_child(radar)
-	radar.position = Vector2(1023, 455)
-	details = label(hud, "", 1015, 400, 16, AMBER)
-	rect(hud, 28, 26, 625, 84, Color("10292aed"))
-	rect(hud, 28, 26, 5, 84, AMBER)
-	objective = label(hud, "", 49, 36, 18)
+	radar.position = Vector2(1053, 499)
+	radar.scale = Vector2(.84, .84)
+	details = label(hud, "", 1052, 450, 14, AMBER)
+	rect(hud, 28, 26, 535, 73, Color("10292aed"))
+	rect(hud, 28, 26, 5, 73, AMBER)
+	objective = label(hud, "", 45, 36, 16)
 	bearing = label(hud, "", 46, 121, 18, AMBER)
-	stats = label(hud, "", 36, 655, 20)
+	stats = label(hud, "", 36, 655, 16)
 	tutorial = label(hud, "", 40, 510, 17)
-	heat = label(hud, "", 992, 30, 30, AMBER)
+	heat = label(hud, "", 1030, 30, 26, AMBER)
 	message = label(hud, "", 40, 554, 19, AMBER)
 	prompt = label(hud, "", 40, 603, 20)
 	menu = Control.new()
@@ -120,7 +122,7 @@ func home():
 	label(panel, "B R E A K G O D    /    S T U D I O S", 76, 64, 15, AMBER)
 	label(panel, "FLORIDA", 68, 114, 96, CREAM, serif)
 	label(panel, "MAN", 68, 214, 106, AMBER, serif)
-	label(panel, "GATOR CREEK     •     FREE ROAM   /   05", 78, 363, 17)
+	label(panel, "GATOR CREEK     •     FREE ROAM   /   06", 78, 363, 17)
 	button("New Game", 78, 435, new_game).grab_focus()
 	button("Continue", 78, 487, func(): game.start(true)).disabled = not FileAccess.file_exists(
 		game.SAVE
@@ -142,7 +144,7 @@ func new_game():
 func resume():
 	page = ""
 	menu.hide()
-	hud.show()
+	hud.visible = not clean_view
 	get_tree().paused = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -264,12 +266,18 @@ func _input(event):
 		):
 			game.press.cycle_zoom(1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1)
 			return
+	if page == "" and event is InputEventKey and event.keycode == KEY_F2 and not game.press.active:
+		clean_view = not clean_view
+		hud.visible = not clean_view
+		game.player.get_node("Pivot/Arm/Camera").set_cull_mask_value(2, not clean_view)
+		get_viewport().set_input_as_handled()
+		return
 	if waiting != "":
 		if (
 			cancel
 			or (
 				event is InputEventKey
-				and (event.keycode in Controls.ARROWS.values() or event.keycode == KEY_M)
+				and (event.keycode in Controls.ARROWS.values() or event.keycode in [KEY_M, KEY_F2])
 			)
 		):
 			settings()
@@ -316,7 +324,9 @@ func apply_video():
 		Viewport.MSAA_2X if cfg.get_value("video", "high", true) else Viewport.MSAA_DISABLED
 	)
 	if game.park:
-		game.park.sun.shadow_enabled = cfg.get_value("video", "high", true)
+		var high = cfg.get_value("video", "high", true)
+		game.park.sun.shadow_enabled = high
+		get_viewport().scaling_3d_scale = 1.0 if high else .78
 
 
 func video(key, value):
@@ -340,7 +350,7 @@ func settings():
 		. grab_focus()
 	)
 	button(
-		"Shadows + AA   /   " + str(cfg.get_value("video", "high", true)),
+		"Graphics   /   " + ("High" if cfg.get_value("video", "high", true) else "Performance"),
 		72,
 		220,
 		func(): video("high", not cfg.get_value("video", "high", true))
@@ -603,9 +613,9 @@ func _process(dt):
 		return
 	var p = game.player
 	tutorial.text = ""
-	if game.clock < 18 and game.crazy.remaining <= 0:
+	if game.clock < 12 and game.crazy.remaining <= 0 and not p.vehicle and message_time <= 0:
 		tutorial.text = (
-			"Walk  ↑ ↓ ← →    /    Jog  %s %s %s %s    /    Mouse to look    /    %s  Sprint    /    Esc  Dress & mower"
+			"Walk  ↑ ↓ ← →    /    Jog  %s %s %s %s    /    Mouse to look    /    %s  Sprint    /    F2  Hide HUD"
 			% [
 				Controls.hint("forward"),
 				Controls.hint("left"),
@@ -656,6 +666,7 @@ func _process(dt):
 			"%s   %d m   /   %s"
 			% [heading, Vector2(offset.x, offset.z).length(), game.marker.text.trim_prefix("▼   ")]
 		)
+	heat.visible = game.stars > 0
 	heat.text = "★".repeat(game.stars) + "☆".repeat(5 - game.stars)
 	stats.text = (
 		"HEALTH   %d      /      STAMINA   %d      /      %s   SCRAPBOOK"

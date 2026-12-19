@@ -137,7 +137,7 @@ func start(resume):
 		restore()
 	ui.resume()
 	if not resume:
-		say("Free roam   /   Chain stunts for 12 seconds. Esc for wardrobe and mower.", 6)
+		say("Esc   /   Wardrobe and leopard mower     •     F2   /   Hide HUD", 6)
 		save_game()
 
 

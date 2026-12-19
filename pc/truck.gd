@@ -2,6 +2,7 @@ extends CharacterBody3D
 var game
 var model = "pickup"
 var turn = 0.0
+var rear_lamps = StandardMaterial3D.new()
 var lights
 var hood
 var driver
@@ -33,7 +34,37 @@ func _ready():
 		Vector3(2, .65, 4.6),
 		{"pickup": "994931", "van": "345548", "sedan": "525f77"}[model]
 	)
-	panel(0, 1.31, -0.38, 1.9, 0.82, 1.82, "30434a")
+	var paint = {"pickup": "994931", "van": "345548", "sedan": "525f77"}[model]
+	panel(0, 1.33, -.38, 1.84, .72, 1.72, "30434a")
+	Art.piece(self, Vector3(0, 1.36, -1.26), Vector3(1.83, .72, .06), "475860").rotation.x = .33
+	panel(0, 1.055, -.41, 1.98, .16, 1.89, paint)
+	panel(0, .85, -2.313, .96, .29, .045, "23282a")
+	for i in 4:
+		panel(0, .735 + i * .073, -2.343, .91, .018, .022, "aba295")
+	rear_lamps.albedo_color = Color("88251b")
+	rear_lamps.emission_enabled = true
+	rear_lamps.emission = Color("ff3214")
+	rear_lamps.emission_energy_multiplier = 0
+	for side in [-1, 1]:
+		var x = side * .955
+		panel(x, 1.37, .425, .125, .72, .15, paint)
+		Art.piece(self, Vector3(x, 1.37, -1.22), Vector3(.10, .74, .10), paint).rotation.x = .33
+		panel(x, 1.37, -.33, .054, .69, .062, "242929")
+		panel(side * 1.021, .97, .13, .042, .044, .24, "343d42")
+		panel(side * 1.05, 1.23, -1.05, .27, .045, .07, "343d42")
+		panel(side * 1.18, 1.3, -1.05, .19, .17, .10, "242929")
+		panel(side * 1.18, 1.3, -.991, .166, .14, .015, "777672")
+		panel(side * 1.015, .55, 0, .06, .095, 4.25, "343d42")
+		panel(side * .86, .96, 2.322, .26, .32, .062, "242929")
+		Art.piece(self, Vector3(side * .86, .96, 2.36), Vector3(.20, .24, .035), "993123").material_override = rear_lamps
+		panel(side * .86, .89, 2.382, .19, .04, .01, "e2d9bf")
+	if model == "pickup":
+		panel(0, 1.32, 2.307, .36, .068, .035, "242929")
+		panel(0, 1.15, 2.305, 1.42, .028, .03, "673629")
+		for i in 7:
+			panel((i - 3) * .225, 1.115, 1.33, .07, .035, 1.54, "343d42")
+	panel(0, .794, 2.345, .55, .211, .03, "e2d9bf")
+	panel(0, .35, 2.29, .14, .12, .31, "242929")
 	if model == "van":
 		panel(0, 1.57, 1.01, 2, 1.47, 2.52, "345548")
 		panel(0, 2.06, -.76, 2, .68, 1.29, "345548")
@@ -53,7 +84,15 @@ func _ready():
 		panel(side * 0.72, 0.87, -2.31, 0.42, 0.22, 0.06, "fcdd94")
 		panel(side * 0.86, 1, 2.31, 0.23, 0.38, 0.05, "993123")
 		for end in [-1, 1]:
-			panel(side * 0.92, 1.38, -0.38 + end * 0.85, 0.14, 0.76, 0.15, "954327")
+			for j in 8:
+				var a = PI * (j + .5) / 8
+				var rim = Art.piece(
+					self,
+					Vector3(side * 1.01, .415 + .49 * sin(a), end * 1.49 + .49 * cos(a)),
+					Vector3(.16, .09, .205),
+					"343d42"
+				)
+				rim.rotation.x = -a
 			var wheel = Art.joint(self, Vector3(side, 0.4, end * 1.49))
 			wheels.append(wheel)
 			Art.piece(wheel, Vector3.ZERO, Vector3(0.84, 0.32, 0.84), "202022", "tube").rotation.z = (
@@ -61,7 +100,10 @@ func _ready():
 			)
 			Art.piece(wheel, Vector3(side * 0.17, 0, 0), Vector3(0.06, 0.49, 0.49), "875a42", "egg")
 			Art.piece(wheel, Vector3(side * 0.21, 0.12, 0), Vector3(0.055, 0.08, 0.08), "aba295")
-	Art.sign(self, Vector3(0, 0.83, 2.322), "G8R BAIT", 0.0026)
+	var plate = Art.sign(self, Vector3(0, .799, 2.367), "G8R BAIT", .00165)
+	if plate is Label3D:
+		plate.modulate = Color("223b36")
+		plate.outline_size = 0
 
 
 func panel(x, y, z, w, h, d, tint):
@@ -110,6 +152,10 @@ func exit(force = false):
 
 func _physics_process(dt):
 	lights.visible = driver != null and (game.weather.night or game.weather.storm)
+	if model != "mower":
+		rear_lamps.emission_energy_multiplier = (
+			1.7 if driver and Input.is_action_pressed("jump") else (.38 if lights.visible else .01)
+		)
 	if not driver:
 		return
 	var throttle = Input.get_axis("back", "forward")

@@ -103,6 +103,18 @@ func _ready():
 			for x in [-.019, -.009, .012, .022]:
 				Art.piece(head, Vector3(x, .074, -.149), Vector3(.008, .007, .004), "cabf9b")
 		if style == "Jimmy":
+			Art.piece(head, Vector3(0, .252, -.044), Vector3(.023, .015, .023), "543127", "egg")
+			Art.piece(head, Vector3(0, .174, .054), Vector3(.103, .032, .019), "453128", "egg")
+			for i in 9:
+				var a = (i - 4) * .35
+				var lock = Art.piece(
+					head,
+					Vector3(.078 * sin(a), .073, .081 * cos(a)),
+					Vector3(.041, .128 + .03 * sin(i * 4.), .036),
+					"483326" if i % 2 else hair,
+					"egg"
+				)
+				lock.rotation.z = sin(a) * .24
 			Art.piece(head, Vector3(0, .082, .039), Vector3(.157, .134, .082), hair, "egg")
 
 

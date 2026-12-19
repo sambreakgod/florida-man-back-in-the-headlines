@@ -1,6 +1,8 @@
-# Phase 5 limitations and development roadmap
+# Phase 6 limitations and development roadmap
 
 ## Current scope
+
+- **Rendering** — The Compatibility renderer uses a sky panorama with procedural haze, an animated water shader and distance-limited directional shadows. Far trees use flat camera-facing cards, palm leaves use cutout textures on bent geometry, and ground normals come from texture brightness. Tree overlap, visible repeats, static window reflections and foliage shimmer are possible. The sky has no volumetric clouds. The truck, trailer and character geometry still need production replacements. No target GPU performance or battery-life claims have been verified.
 
 - **World** — Compact single loaded map with twelve trailers including Jimmy’s. Jimmy and Burt have furnished interiors with a shared floor plan. Other buildings are shells. The swamp and pool are shallow visual surfaces without swimming, water physics or depth. Foliage, flags, rubbish, most parked vehicle details and furniture dressing may lack collision. Weathering uses procedural noise. Wetness changes material roughness and sky reflections. There are no planar reflections. Rain can clip geometry. Storms include a short light pulse about every ten seconds. The horizon ends at a boundary.
 - **Characters** — Shared skinned figure, procedural locomotion, simplified facial features and synthesized effects. The position-based ragdoll uses a local floor and blends back into locomotion. Limbs can intersect walls and furniture. No motion capture, lip sync, voice or music. Jimmy starts upright. There is no cinematic.

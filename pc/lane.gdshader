@@ -1,21 +1,41 @@
 shader_type spatial;
+uniform sampler2D base : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D relief : hint_normal, repeat_enable, filter_linear_mipmap;
+uniform sampler2D grass : source_color, repeat_enable, filter_linear_mipmap;
+uniform sampler2D grit : repeat_enable, filter_linear_mipmap;
 uniform float wetness=0.;
-uniform sampler2D grit : repeat_enable,filter_linear_mipmap;
+uniform int kind=0;
+varying vec3 world;
+void vertex(){world=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;}
 void fragment(){
- vec2 p=UV-vec2(.5);
- vec2 metres=p*vec2(71.,6.);
- float sand=(texture(grit,metres*.085).r-.64)*2.8;
- float fine=(texture(grit,metres*1.4).r-.64)*2.8;
- float pebbles=(texture(grit,metres*3.4).r-.64)*2.8;
- float rim=abs(metres.y)+sand*.8;
- float rut=abs(abs(metres.y+.14*sin(metres.x*.35))-.92);
- float groove=1.-smoothstep(.08,.29,rut+fine*.14);
- vec3 earth=mix(vec3(.145,.087,.045),vec3(.49,.325,.171),smoothstep(.15,.8,sand));
- earth*=.63+fine*.57+pebbles*.20;
- earth*=1.-groove*(.18+.04*sin(metres.x*90.));
- ALBEDO=mix(earth,vec3(.106,.114,.044),smoothstep(2.84,3.56,rim));
- float puddle=wetness*smoothstep(.43,.81,sand+groove*.24);
- ALBEDO*=1.-puddle*.39;
- METALLIC=.23*puddle;
- ROUGHNESS=.94-.84*puddle;
+	vec2 p=world.xz;
+	float broad=texture(grit,p*.027).r;
+	float grit_mask=smoothstep(.71,.90,texture(grit,p*.12).r);
+	vec2 uv=p/(kind==1?3.6:2.65);
+	vec3 detail=texture(base,uv).rgb;
+	vec3 large=texture(base,uv.yx*.39).rgb;
+	vec3 ground=mix(detail,large,.18+.30*grit_mask)*(.53+.58*broad);
+	float pools=grit_mask;
+	if(kind==0){
+		float crossroad=(UV.y-.5)*6.;
+		float rut=abs(abs(crossroad+.12*sin(p.x*.35))-.91);
+		float wheel=1.-smoothstep(.055,.28,rut+grit_mask*.05);
+		float rim=smoothstep(2.18,2.97,abs(crossroad)+grit_mask*.4);
+		ground*=1.-wheel*(.18+.035*sin(p.x*77.));
+		ground=mix(ground,texture(grass,p/2.65).rgb,rim);
+		pools+=wheel*.42;
+	} else if(kind==1) {
+		ground*=.62+.24*smoothstep(.2,.55,abs(abs(p.x-27.)-2.1));
+	} else {
+		ground*=mix(vec3(.67,.77,.59),vec3(1.12,1.06,.89),grit_mask);
+	}
+	float water=wetness*smoothstep(.52,.93,pools);
+	vec2 block=abs(vec2(mod(p.x+7.5,15.)-7.5,p.y-(p.y>7.?14.:(p.y< -6.?-12.:0.))));
+	float yard=length(max(block-vec2(5.5,2.5),vec2(0.)));
+	float occlusion=mix(.53,1.,smoothstep(.0,1.46,yard));
+	ALBEDO=ground*(kind==0?.71:.87)*(1.-.48*water)*(p.x<21.&&p.x> -36.?occlusion:1.);
+	NORMAL_MAP=texture(relief,uv).rgb;
+	NORMAL_MAP_DEPTH=(1.-water)*.74;
+	ROUGHNESS=mix(.92,.11,water);
+	METALLIC=.15*water;
 }

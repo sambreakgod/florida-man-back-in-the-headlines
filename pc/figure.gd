@@ -47,16 +47,7 @@ const ORIGINS = [
 
 
 func _ready():
-	add_child(rig)
-	for i in JOINTS.size():
-		rig.add_bone(JOINTS[i])
-		var parent = PARENTS[i]
-		var origin = ORIGINS[i]
-		if parent >= 0:
-			rig.set_bone_parent(i, parent)
-			origin -= ORIGINS[parent]
-		rig.set_bone_rest(i, Transform3D(Basis.IDENTITY, origin))
-	rig.reset_bone_poses()
+	setup_motion()
 	var body = MeshInstance3D.new()
 	body.mesh = preload("res://resident_mesh.res")
 	rig.add_child(body)
@@ -184,3 +175,16 @@ func animate(dt, speed, air = false, duck = false, holding = false):
 
 	if fall:
 		tumble.solve(self, dt, smoothstep(0, .12, progress) * (1 - smoothstep(.63, 1, progress)))
+
+
+func setup_motion():
+	add_child(rig)
+	for i in JOINTS.size():
+		rig.add_bone(JOINTS[i])
+		var parent = PARENTS[i]
+		var origin = ORIGINS[i]
+		if parent >= 0:
+			rig.set_bone_parent(i, parent)
+			origin -= ORIGINS[parent]
+		rig.set_bone_rest(i, Transform3D(Basis.IDENTITY, origin))
+	rig.reset_bone_poses()

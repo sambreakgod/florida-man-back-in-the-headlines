@@ -1,6 +1,19 @@
 # Asset replacement and licensing
 
-Phase 6 uses a reduced MakeHuman mesh, procedural accessories and placeholder scenery. The character concept image was unavailable. Jimmy’s description informed the cap, vest, arm markings, shorts and shoes. Facial detail, missing teeth, hair, tattoos, fabric damage and realistic anatomy need an art pass. Residents share one skinned body with variations in scale, colour and accessories. The wardrobe shader places clothing by rest coordinates. Seams, hair and hands still need work.
+## Phase 7 player
+
+The project owner supplied `Tattered_Summer.glb` in a ZIP for use as Jimmy. The SHA-256 of the original GLB is `f85dec4e1af6f2bedcc415b1b115d4eb77b12556855e42a5cc452a11ee1a1a31`. The original file stays outside the repository. The game scene contains a derivative mesh, texture, skeleton and adjusted animation. The upload contained no separate license or attribution statement. The Mixamo-style joint names do not establish licensing. Confirm model, texture and animation redistribution and commercial rights with their creators before commercial release.
+
+The Blender 4.3 pass reduces 100,000 to 37,999 triangles and limits skinning to four influences. The Godot 4.3 pass stores the 33 bones, a 1536-square texture with mipmaps and the looping clip in `pc/jimmy_model.scn`. Forward displacement is removed from the hip keys. `jimmy_visual.gd` blends the clip with the existing 11-joint procedural motion and converts the T-pose rest axes for the upper arms and elbows.
+
+To regenerate the player from the same source, run from `pc/` on a system with Blender 4.3 and Godot 4.3 on PATH.
+
+```sh
+blender -b --python-exit-code 1 -P ../art_source/jimmy/reduce.py -- /path/to/Tattered_Summer.glb /tmp/jimmy_game.glb
+godot --headless --script "$PWD/../art_source/jimmy/bake.gd" -- /tmp/jimmy_game.glb
+```
+
+For different assets, verify the animation name, hierarchy, bind transforms, up and forward axes, scale and joint names before baking. Residents still use the reduced MakeHuman mesh and procedural accessories.
 
 ## Phase 6 environment resources
 
@@ -18,13 +31,13 @@ The baker cuts atlas regions, blends opposing tile edges, derives normal maps fr
 - `scenery.gd` groups static decorations into MultiMeshes by cell and material. Keep interactive, animated and individually hidden objects outside these groups.
 - `park.gd`, `art.gd` and `weather.gd` bind the materials. Preserve resource names or update their loads. Check daytime, night and storms before committing new source textures and baked resources.
 
-## Character pipeline
+## Future resident pipeline
 
 1. Author a human-scale rig as glTF 2.0 GLB, feet at origin, +Y up, facing local −Z after import. Keep the source and import settings under version control. Put imports in a new `pc/assets/characters/` directory.
 2. Keep `jimmy.tscn` and `resident.tscn` as gameplay bodies. Instance the imported model under `figure.tscn`. Replace the generated Skeleton3D, mesh binding and pose code in `figure.gd`. Preserve the shirt, flesh and hat inputs, `play(clip, seconds)`, `animate(dt, speed, air, duck, holding)` and the knockdown signal.
 3. Use an AnimationTree locomotion blend for idle, walk, jog and sprint. Layer crouch, airborne and carry poses. Add one-shots for pickup, throw, punch, kick, hit, stretch and fall with recovery. Keep translation on the gameplay body. Match strike contact to the windup in Jimmy’s script. Attach a hand socket to drive the carried body's target.
 4. For physical knockdowns, connect `knocked_down` to a Skeleton3D physical bone simulation. Implement capsule handoff, safe standing placement and get-up blending before enabling it. The current local ragdoll in tumble.gd maps 16 simulated points to the 11 joints. Update the point indices and constraints if changing rigs.
-5. Verify the 1.8 m standing capsule, crouched head clearance, orbit camera, hand alignment, doors, truck transitions and the mission throw.
+5. Verify the 1.8 m standing capsule, crouched head clearance, orbit camera, hand alignment, doors, truck transitions and prop throwing.
 
 ## World pipeline
 
@@ -37,7 +50,8 @@ Supply base colour, normal and packed occlusion/roughness/metallic maps. Prefer 
 | Content | Origin and status |
 |---|---|
 | Environment geometry, synthesized sound, procedural noise setup, menu illustration, poses and article copy | Created for this project in GDScript. No extracted commercial assets or third-party packs. |
-| Character mesh and skin weights | CC0 MakeHuman assets by Data Collection AB, Joel Palmius and Jonas Hauquier (2020–2021), adapted as described below. |
+| Player mesh, texture and run | Owner-supplied source, see Phase 7 provenance above. |
+| Resident mesh and skin weights | CC0 MakeHuman assets by Data Collection AB, Joel Palmius and Jonas Hauquier (2020–2021), adapted as described below. |
 | Fonts | System font lookup with Godot fallback. No system font files redistributed. |
 | Runtime | Godot 4.3 stable, MIT, with bundled third-party components. Distribute the engine [license](https://github.com/godotengine/godot/blob/4.3-stable/LICENSE.txt) and [third-party notices](https://github.com/godotengine/godot/blob/4.3-stable/COPYRIGHT.txt) with builds. |
 
@@ -60,7 +74,7 @@ python3 ../tools/rig.py /path/to/inputs
 godot --headless --script "$PWD/../tools/bake.gd"
 ```
 
-Move the generated intermediate `rig.json` out of the project before export. The scripts isolate the body, triangulate, straighten the limbs, reshape clothing, remap weights to eleven joints and store rest coordinates for the wardrobe shader. The model is shared by Jimmy and the residents. See the [CC0 dedication](https://creativecommons.org/publicdomain/zero/1.0/).
+Move the generated intermediate `rig.json` out of the project before export. The scripts isolate the body, triangulate, straighten the limbs, reshape clothing, remap weights to eleven joints and store rest coordinates for the wardrobe shader. This mesh is used by residents only. See the [CC0 dedication](https://creativecommons.org/publicdomain/zero/1.0/).
 
 ## Swamp assignment
 

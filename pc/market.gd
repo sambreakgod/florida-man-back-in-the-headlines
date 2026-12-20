@@ -67,7 +67,14 @@ func prop(kind, point):
 
 
 func new_chain(source, mode):
-	return {"source": source, "mode": mode, "run": game.crazy.run_id, "path": [], "alerted": false}
+	return {
+		"source": source,
+		"mode": mode,
+		"look": game.crazy.look,
+		"run": game.crazy.run_id,
+		"path": [],
+		"alerted": false
+	}
 
 
 func _physics_process(dt):

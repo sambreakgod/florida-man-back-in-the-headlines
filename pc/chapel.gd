@@ -238,7 +238,7 @@ func drive(car, before, dt):
 			reset_cake = 6.
 			crumbs.restart()
 			game.audio.cue("thump")
-	var bumper = (.96 if car.model == "mower" else 2.3) * signf(car.velocity.x)
+	var bumper = (.96 if car.open_seat else 2.3) * signf(car.velocity.x)
 	if reset_papers <= 0 and speed > 3 and crossed(before, pos, PAPERS - bumper, 2.1):
 		reset_papers = 6.
 		paper_shower.restart()

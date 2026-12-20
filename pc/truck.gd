@@ -1,6 +1,8 @@
 extends CharacterBody3D
 const BRAKE = 17.
 var game
+var power
+var open_seat = false
 var model = "pickup"
 var turn = 0.0
 var rear_lamps = StandardMaterial3D.new()
@@ -29,6 +31,11 @@ func _ready():
 	lights.rotation.x = -.12
 	lights.visible = false
 	add_child(lights)
+	open_seat = model in ["mower", "rocket", "throne"]
+	if model in ["rocket", "throne"]:
+		power = preload("res://odd_rides.gd").new()
+		power.build(self)
+		return
 	if model == "mower":
 		build_mower()
 		group_visuals()
@@ -129,15 +136,19 @@ func panel(x, y, z, w, h, d, tint):
 	Art.piece(self, Vector3(x, y, z), Vector3(w, h, d), tint)
 
 
+func title():
+	return power.LABEL[model] if power else model.capitalize()
+
+
 func prompt():
-	return "Drive %s   ×%d" % [model, game.crazy.VEHICLES[model][0]]
+	return "Drive %s   ×%d" % [title(), game.crazy.VEHICLES[model][0]]
 
 
 func interact(player):
 	driver = player
 	player.vehicle = self
-	player.skin.visible = model == "mower"
-	if model == "mower":
+	player.skin.visible = open_seat
+	if open_seat:
 		player.skin.position = basis.z * .46
 		player.skin.ride_mower(true)
 		player.skin.rotation.y = rotation.y
@@ -158,7 +169,7 @@ func exit(force = false):
 		if force or get_world_3d().direct_space_state.intersect_shape(query).is_empty():
 			driver.position = position + offset + Vector3.UP * 0.12
 			driver.skin.show()
-			if model == "mower":
+			if open_seat:
 				driver.skin.ride_mower(false)
 			driver.velocity = Vector3.ZERO
 			driver.vehicle = null
@@ -178,7 +189,10 @@ func takeoff(seconds):
 
 func _physics_process(dt):
 	lights.visible = driver != null and (game.weather.night or game.weather.storm)
-	if model != "mower":
+	var brake = Input.is_action_pressed("jump")
+	if power:
+		power.step(dt, brake)
+	if not open_seat:
 		rear_lamps.emission_energy_multiplier = (
 			1.7 if driver and Input.is_action_pressed("jump") else (.38 if lights.visible else .01)
 		)
@@ -194,19 +208,30 @@ func _physics_process(dt):
 	rotate_y(turn * dt * clamp(speed * .31, -1.65, 1.65) * (1 - damage * .003))
 	if test_move(global_transform, Vector3.ZERO):
 		rotation = old
-	var brake = Input.is_action_pressed("jump")
+	var boosting = power and power.boost > 0
 	var limit = (
 		game.balance.top_speed
-		* {"pickup": 1.0, "van": .78, "sedan": 1.37, "mower": .8}[model]
+		* {"pickup": 1.0, "van": .78, "sedan": 1.37, "mower": .8, "rocket": .74, "throne": .63}[model]
 		* (1 - damage * .005)
 	)
+	if boosting:
+		limit = 17.8 * (1. - damage * .003)
+		throttle = 1.
 	speed = move_toward(
 		speed,
 		0 if brake else throttle * (limit if throttle > 0 else 6.0),
-		dt * (BRAKE if brake or throttle * speed < 0 else (6 if throttle else 3))
+		(
+			dt
+			* (
+				BRAKE
+				if brake or throttle * speed < 0
+				else (16 if boosting else (6 if throttle else 3))
+			)
+		)
 	)
-	hood.rotation.z = damage * .0012
-	hood.position.y = .24 - damage * .0016
+	if hood:
+		hood.rotation.z = damage * .0012
+		hood.position.y = .24 - damage * .0016
 	velocity = (
 		velocity.lerp(-basis.z * speed, 1 - exp(-dt * (8 if game.weather.storm else 24)))
 		if abs(speed) > 1
@@ -237,7 +262,12 @@ func _physics_process(dt):
 	if hit:
 		var body = hit.get_collider()
 		if body.has_meta("stock") and absf(speed) > 2.5:
-			game.market.strike(body, velocity, game.market.new_chain(model, "vehicle"))
+			game.market.strike(
+				body,
+				velocity,
+				game.market.new_chain(model, "vehicle"),
+				"booster" if boosting else ""
+			)
 			speed *= .79
 			return
 		if body.has_meta("fence") and abs(speed) > 3:

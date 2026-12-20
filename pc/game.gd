@@ -73,7 +73,13 @@ func start(resume):
 	truck.rotation.y = -PI / 2
 	add_child(truck)
 	fleet.append(truck)
-	for spec in [["van", 27, -21], ["sedan", 22, 33], ["mower", -13, 30]]:
+	for spec in [
+		["van", 27, -21],
+		["sedan", 22, 33],
+		["mower", -10, 30],
+		["rocket", 30., 5.],
+		["throne", -29., 31.]
+	]:
 		var car = preload("res://truck.tscn").instantiate()
 		car.game = self
 		car.model = spec[0]
@@ -145,7 +151,7 @@ func start(resume):
 		restore()
 	ui.resume()
 	if not resume:
-		say("Esc   /   Wardrobe and leopard mower     •     F2   /   Hide HUD", 6)
+		say("Esc   /   Garage and wardrobe     •     F2   /   Hide HUD", 6)
 		save_game()
 
 
@@ -205,7 +211,8 @@ func nearest():
 	for item in residents + props + fleet:
 		var delta = item.position - player.position
 		if item in fleet:
-			delta -= item.basis.z * clamp(delta.dot(item.basis.z), -1.9, 1.9)
+			var reach = .72 if item.open_seat else 1.9
+			delta -= item.basis.z * clamp(delta.dot(item.basis.z), -reach, reach)
 		delta.y = 0
 		var dot = delta.normalized().dot(-player.pivot.basis.z)
 		var cost = delta.length() + 0.9 * (1 - dot)
@@ -392,6 +399,8 @@ func save_game():
 		["last", crazy.last],
 		["editions", crazy.editions],
 		["dress", crazy.dressed],
+		["look", crazy.look],
+		["ride", crazy.favorite],
 		["articles", articles],
 		["position", location],
 		["yaw", player.yaw],
@@ -422,8 +431,11 @@ func restore():
 	crazy.history = data.get_value("park", "crazy", [])
 	crazy.editions = data.get_value("park", "editions", {})
 	crazy.last = data.get_value("park", "last", {})
-	crazy.dressed = data.get_value("park", "dress", false)
-	crazy.dress.visible = crazy.dressed
+	var legacy = "dress" if data.get_value("park", "dress", false) else "shorts"
+	crazy.wear(data.get_value("park", "look", legacy))
+	var saved_ride = data.get_value("park", "ride", "rocket")
+	if saved_ride in ["rocket", "throne", "mower"]:
+		crazy.favorite = saved_ride
 	articles = data.get_value("park", "articles", [])
 	player.position = data.get_value("park", "position", Vector3.ZERO)
 	player.yaw = data.get_value("park", "yaw", PI)

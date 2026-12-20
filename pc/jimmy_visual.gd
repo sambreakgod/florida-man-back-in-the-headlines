@@ -34,6 +34,7 @@ var driving_pitch = 0.0
 # Contact frames measured on the two-stride run, expressed in cycle fractions.
 const CONTACTS = [.154, .399, .611, .858]
 var outfit = Node3D.new()
+var clothes = preload("res://costumes.gd").new()
 
 
 func _ready():
@@ -71,6 +72,7 @@ func _ready():
 		elif name.ends_with("ForeArm"):
 			basis = Basis(arm) * basis
 		links.append([bone, LINKS[name], basis.get_rotation_quaternion(), correction])
+	clothes.setup(self)
 	animate(0, 0)
 
 
@@ -133,6 +135,7 @@ func animate(dt, speed, air = false, duck = false, holding = false):
 	root = idle.blend(skeleton, root, model.position.y)
 	skeleton.set_bone_pose_position(hips, root)
 	outfit.position = axes * (root - skeleton.get_bone_rest(hips).origin)
+	clothes.animate(dt, air, seated, speed)
 
 
 func ride_mower(active):

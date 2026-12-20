@@ -1,8 +1,36 @@
 # Florida Man · PC Edition
 
-BreakGod Studios | Phase 11 gameplay prototype | Godot 4.3 stable, standard GDScript build
+BreakGod Studios | Phase 12 gameplay prototype | Godot 4.3 stable, standard GDScript build
 
 Free roam in Gator Creek. The goal is the biggest single **Crazy Score** and the most outrageous front page. No assigned mission or required route.
+
+## Phase 12 · Moe’s garage
+
+![Jimmy boosts a shopping trolley over the wedding cake and flushes the poolside market from his throne](docs/garage.webp)
+
+*Gameplay recorded in Godot with scripted inputs. The second run starts while Jimmy is still on fire. The fireworks include brief flashes.*
+
+Unzip the project, import `pc/project.godot` in Godot 4.3 and press Play. Select **Continue** to keep your scrapbook or **New Game** for a fresh start. On foot with empty hands and no pursuit, open **Esc → Garage & wardrobe**.
+
+### Royal Flush in one button press
+
+1. Pick **Porcelain throne → King → Poolside → Drive out**.
+2. Stay still. Tap **Q** once to hit the soda cooler. Watch for **Fizz → Melons → Rockets** and a three-stand bonus. The sheriff can hear the fireworks.
+3. Press **Tab → Print now**. A clean run scores **5,184,000** and earns four editions. If you just came from the chapel and Jimmy is still on fire, the same shot can pay **25,920,000**.
+4. Read the new front pages and hints under **Tab → Special editions → Garage**. There are seven new editions and 25 in total. Allow about 28 seconds of play for broken stands to restock and keep the area clear.
+
+### Poultry in Motion for 1,666,980,000 points
+
+Choose **Rocket trolley → Chicken → Chapel → Drive out**. Tap **Q** once. The rockets accelerate for you. Keep straight, coast over the cake, then hold **Space** as the divorce papers fly and **BRAKE NOW** appears. Stay in the gold bay for half a second. Print the run to read the honeymoon headline.
+
+| Gear | Rating | How to earn the extra multiplier |
+| --- | ---: | --- |
+| Rocket trolley | ×35 | **Q** boosts for 2.35 seconds. Hit a ramp, launch off the pier or ram a stall under boost for **×7**. Braking cuts thrust. Recharges in 6 seconds. |
+| Porcelain throne | ×30 | **Q** sprays water straight ahead. Hit a stall within about 5 m for **×8**. A miss earns nothing. Recharges in 3 seconds. |
+| County chicken | ×3 | **Flight school ×5** for clearing the cake, flying off the pier or throwing a prop mid-jump. |
+| Trailer king | ×5 | **Royal decree ×4** for taking out at least three stalls in one chain. Try it on foot at the swap meet. |
+
+Drag the preview to turn it or switch to **View outfit**. Choose **Wear outfit only** to stay on foot. **Back** cancels the preview. Committing a choice files the current run. **Drive out** repairs and moves the selected ride to the start. If another vehicle is parked there, move it or pick another start. Press **E** to exit once stopped. Each multiplier applies once per run. The garage also offers the leopard mower, dress and cut-offs.
 
 ## Phase 11 · Chain reactions
 
@@ -26,7 +54,7 @@ Before throwing, find the spare tyre near the far end of the market. Use **E** t
 Look for **gold dots** on the map. Punch, kick, throw or drive into stands by the trailers, pool, bar, north road and swap meet. A melon travels in the direction of the impact. Soda and fireworks scatter loose objects and can uproot mailboxes. A nearby burst can set Jimmy on fire. Fireworks alert the sheriff.
 
 - Each additional stand in one connected reaction doubles its bonus, up to **×32**. Separate hits count as separate chains. Only the longest chain contributes that bonus. Repeated types still earn their base action rating just once per run.
-- Open **Tab → Special editions → Chain reactions** for eight new clues and your best copy of each front page. The original ten editions are on the other page.
+- Open **Tab → Special editions → Chain reactions** for eight new clues and your best copy of each front page. The original ten editions are on the Stunts page.
 - Broken displays restock after 28 seconds of play if the spot is clear. Take a loose object off the spot if the stall stays empty. A fresh game or Continue resets the stalls and loose props. Use Continue to keep your saved headlines.
 
 ## Phase 10 · Till tow do us part
@@ -48,7 +76,7 @@ Look for **gold dots** on the map. Punch, kick, throw or drive into stands by th
 
 **The first archive page has ten stunt editions.** The archive shows a clue for each and keeps the best run for each headline, even after it leaves your top five. Try reversing through the arch, driving slowly enough to smash the cake, tossing a flamingo through the arch or jump-throwing a prop at a parked vehicle. The original flaming mower and gator combo earns **Close shave**.
 
-Explore on your own with **M → Chapel**. The strip is on the north road by the scrap yard. All four vehicles can score there. The two mower shortcuts repair and reposition the mower and file any active run.
+Explore on your own with **M → Chapel**. The strip is on the north road by the scrap yard. All six vehicles can score there. The two mower shortcuts repair and reposition the mower and file any active run.
 
 ## Phase 9 · Gator Creek in motion
 
@@ -108,7 +136,7 @@ Import `pc/project.godot` in Godot 4.3 and press Play. Choose New Game or Contin
 
 ## Make your own combination
 
-Each distinct action extends the timer. Up to six different actions can multiply together. A repeated action adds no time or points. The strongest vehicle used for a scoring action counts once (sedan 10, pickup 15, van 20, mower 40). Dress and fire count once when active during a stunt. Fire lasts nine seconds. Throwing adds the prop rating. Ratings and headline phrases live in `pc/crazy.gd`.
+Each distinct action extends the timer. Up to six different actions can multiply together. A repeated action adds no time or points. The strongest vehicle used for a scoring action counts once (sedan 10, pickup 15, van 20, throne 30, rocket trolley 35, mower 40). Outfit and fire count once when active during a stunt. Fire lasts nine seconds. Throwing adds the prop rating. Ratings and headline phrases live in `pc/crazy.gd`.
 
 Try throwing a pink flamingo, reversing a pickup, clipping a mailbox, breaking a fence and crashing into a trailer. A crowd bonus requires three different residents in one run. The Gazette saves the latest story and five highest scores locally. The old county standings and fixed stories are optional extras under **Tab → Local clippings**.
 
@@ -139,6 +167,7 @@ Import `pc/project.godot` in Godot 4.3 and press F5. From a shell with that bina
 | Field camera | P | D-pad down |
 | Zoom / take photo | E or scroll / Space or left click | Y / A or X |
 | Brake | Space | A |
+| Boost or flush while driving | Q | RB |
 | Scrapbook / pause | Tab / Esc | Back / Start |
 
 Change sound level, sensitivity, fullscreen, window size, shadows, antialiasing and bindings in Settings. Click an action then press a new key or button. Arrow keys, M, stick axes and pause are fixed. Hold Shift with either movement set to sprint. Avoid assigning duplicate bindings. Prompts show keyboard controls. Remove `user://controls.cfg` with the game closed to reset preferences.
@@ -149,7 +178,7 @@ Try tossing a cone into the abandoned pool ring. Visit the swamp with a camera o
 
 ### Persistence
 
-Pause and use Save game or Save & quit. Progress also saves on story unlocks and every 25 simulation seconds. Godot stores `gator.cfg` under its application user data directory for **Florida Man PC**. Continue restores position, facing, health, the original three vehicle transforms and damage, route checkpoint, introductions, local reputation, broken fences, time of day, completed clippings and your dress, catch records, special editions and filed scores. Carrying restarts at pickup. Saving while driving returns Jimmy home on foot. The mower resets by the pier. Unfiled combos, loose props, residents, police activity, mailbox damage and stamina reset. Save & quit files the active combo. Existing saves start with an empty collection for any records they lack. Earlier runs do not unlock special editions retroactively. There is no cloud sync.
+Pause and use Save game or Save & quit. Progress also saves on story unlocks and every 25 simulation seconds. Godot stores `gator.cfg` under its application user data directory for **Florida Man PC**. Continue restores position, facing, health, the original three vehicle transforms and damage, route checkpoint, introductions, local reputation, broken fences, time of day, completed clippings, outfit, preferred garage ride, catch records, special editions and filed scores. Carrying restarts at pickup. Saving while driving returns Jimmy home on foot. The mower, rocket trolley and throne return to their parking spots. Older saves keep the dress choice and default to the rocket trolley in the garage. Unfiled combos, loose props, residents, police activity, mailbox damage and stamina reset. Save & quit files the active combo. Existing saves start with an empty collection for any records they lack. Earlier runs do not unlock special editions retroactively. There is no cloud sync.
 
 ## Development
 

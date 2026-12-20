@@ -17,7 +17,7 @@ func moving():
 
 func animate(car, dt):
 	var mower = car.model == "mower"
-	var radius = .31 if mower else .42
+	var radius = .267 if car.power else (.31 if mower else .42)
 	var acceleration = clampf((car.speed - last_speed) / maxf(dt, .001), -18., 18.)
 	last_speed = car.speed
 	last_turn = car.turn
@@ -41,12 +41,14 @@ func animate(car, dt):
 	for wheel in car.wheels:
 		var yaw = steer if wheel.position.z < 0 else 0.
 		wheel.basis = Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, spin)
-	if mower:
-		car.wheel_column.basis = Basis(Vector3.RIGHT, .73) * Basis(Vector3.UP, steer * 1.45)
+	if car.open_seat:
+		car.wheel_column.basis = (
+			Basis(Vector3.RIGHT, .73 if mower else 0.) * Basis(Vector3.UP, steer * 1.45)
+		)
 		if car.driver:
 			var rider = car.driver.skin
 			var seat = pivot.transform * Vector3(0, -.49, .46)
 			rider.transform = Transform3D(car.basis * pivot.basis, car.basis * seat)
 			rider.steer = car.turn
 			rider.driving_pitch = offset.x * .62 + impulse.y * .047
-			rider.animate(dt, 0.)
+			rider.animate(dt, 0., car.air > 0)

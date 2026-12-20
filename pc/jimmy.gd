@@ -32,7 +32,7 @@ func _ready():
 	floor_snap_length = 0.32
 	floor_max_angle = 0.85
 	capsule = Art.capsule(self)
-	skin = preload("res://figure.tscn").instantiate()
+	skin = preload("res://jimmy_visual.gd").new()
 	add_child(skin)
 	arm.spring_length = 3.8
 	arm.shape = SphereShape3D.new()

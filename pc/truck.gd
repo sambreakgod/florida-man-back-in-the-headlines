@@ -121,7 +121,8 @@ func interact(player):
 	player.vehicle = self
 	player.skin.visible = model == "mower"
 	if model == "mower":
-		player.skin.position.y = .23
+		player.skin.position = basis.z * .46
+		player.skin.ride_mower(true)
 		player.skin.rotation.y = rotation.y
 	player.collision_layer = 0
 	player.target = null
@@ -140,7 +141,8 @@ func exit(force = false):
 		if force or get_world_3d().direct_space_state.intersect_shape(query).is_empty():
 			driver.position = position + offset + Vector3.UP * 0.12
 			driver.skin.show()
-			driver.skin.position.y = 0
+			if model == "mower":
+				driver.skin.ride_mower(false)
 			driver.velocity = Vector3.ZERO
 			driver.vehicle = null
 			driver.collision_layer = 2
@@ -189,6 +191,7 @@ func _physics_process(dt):
 		driver.yaw = lerp_angle(driver.yaw, rotation.y, dt * 2)
 	if model == "mower":
 		driver.skin.rotation.y = rotation.y
+		driver.skin.position = basis.z * .46
 	var start_z = position.z
 	var hit = move_and_collide(velocity * dt)
 	if start_z < 37.8 and position.z >= 37.8 and abs(position.x + 13) < 1.45 and velocity.z > 5:
@@ -226,6 +229,18 @@ func build_mower():
 	Art.box(self, Vector3(0, .54, 0), Vector3(1.2, 1, 1.92))
 	panel(0, .24, 0, 1.42, .21, 1.55, "433b32")
 	hood = Art.piece(self, Vector3(0, .73, -.61), Vector3(.82, .66, .86), "c99144")
+	var steering = MeshInstance3D.new()
+	steering.mesh = TorusMesh.new()
+	steering.mesh.inner_radius = .195
+	steering.mesh.outer_radius = .225
+	steering.mesh.rings = 32
+	steering.mesh.ring_segments = 8
+	steering.mesh.material = Art.material("242929")
+	add_child(steering)
+	steering.position = Vector3(0, 1.23, -.284)
+	steering.rotation.x = .73
+	panel(0, 1.23, -.284, .421, .033, .033, "343d42")
+	Art.piece(self, Vector3(0, 1.075, -.38), Vector3(.05, .42, .05), "343d42", "tube").rotation.x = .58
 	var rng = RandomNumberGenerator.new()
 	rng.seed = 19
 	for n in 38:

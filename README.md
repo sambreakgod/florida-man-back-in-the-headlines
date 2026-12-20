@@ -1,8 +1,16 @@
 # Florida Man · PC Edition
 
-BreakGod Studios | Phase 6 gameplay prototype | Godot 4.3 stable, standard GDScript build
+BreakGod Studios | Phase 7 gameplay prototype | Godot 4.3 stable, standard GDScript build
 
 Free roam in Gator Creek. The goal is the biggest single **Crazy Score** and the most outrageous front page. No assigned mission or required route.
+
+## Phase 7 · Jimmy on the loose
+
+![Jimmy running in Gator Creek](docs/jimmy-run.jpg)
+
+Start or continue a game to use the new Jimmy. Walk with the arrow keys. Jog with WASD or hold Shift while moving to sprint and see the supplied **Drunk Run Forward** animation. Jimmy keeps the same gameplay capsule and save data. The residents keep their original models.
+
+The ready-to-play scene includes the optimized model, texture, skeleton and run. You do not need Blender, a separate GLB or an animation download. [See Jimmy up close](docs/jimmy.jpg).
 
 ## Phase 6 · Gator Creek in a new light
 

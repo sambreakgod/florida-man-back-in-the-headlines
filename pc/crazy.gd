@@ -48,9 +48,16 @@ var prop_name = ""
 
 func setup(world):
 	game = world
-	dress = Art.joint(game.player.skin, Vector3.ZERO)
-	Art.piece(dress, Vector3(0, .84, 0), Vector3(.67, .62, .58), "a23556", "cone")
-	Art.piece(dress, Vector3(0, 1.2, 0), Vector3(.48, .57, .39), "a23556", "egg")
+	dress = Art.joint(game.player.skin.outfit, Vector3.ZERO)
+	var skirt = MeshInstance3D.new()
+	skirt.mesh = CylinderMesh.new()
+	skirt.mesh.top_radius = .205
+	skirt.mesh.bottom_radius = .37
+	skirt.mesh.height = .56
+	skirt.mesh.material = Art.material("a23556")
+	skirt.position.y = .79
+	dress.add_child(skirt)
+	Art.piece(dress, Vector3(0, 1.2, 0), Vector3(.52, .59, .43), "a23556", "egg")
 	dress.hide()
 	flames = flame(game.player, Vector3(0, .95, 0))
 	flames.hide()

@@ -58,20 +58,42 @@ func _ready():
 	var p = game.player
 	await ticks(10)
 	check(
-		p.skin.rig.get_bone_count() == 11 and p.skin.rig.get_child(0).skin.get_bind_count() == 11,
+		(
+			p.skin.skeleton.get_bone_count() == 33
+			and p.skin.skeleton.get_child(0).skin.get_bind_count() == 33
+		),
 		"skeleton skin bindings"
 	)
 	check(
 		game.audio.clips.size() == 7 and game.audio.clips.motor.get_length() >= .99,
 		"sound generation"
 	)
+	check(
+		p.skin.skeleton.get_child(0).mesh.surface_get_array_index_len(0) < 120000,
+		"optimized player geometry"
+	)
+	check(game.residents[0].skin.rig.get_bone_count() == 11, "resident rig unchanged")
+	var clip = p.skin.run
+	var root_track = p.skin.root_track
+	var last = clip.track_get_key_count(root_track) - 1
+	check(
+		(
+			clip.track_get_key_value(root_track, 0).distance_to(
+				clip.track_get_key_value(root_track, last)
+			)
+			< .001
+		),
+		"in-place run loop"
+	)
 	await snap("home")
 	await tap("forward", 41)
+	check(p.skin.mix > .45, "supplied run blends in during jog")
 	check(p.position.z > 1.5, "walk from bedroom")
 	await tap("jump")
 	check(p.velocity.y > 0, "jump")
 	await ticks(55)
 	await tap("duck", 10)
+	check(p.skin.mix == 0, "run fades out during crouch")
 	check(p.capsule.shape.height > 1.7, "stand after crouch")
 	await tap("right", 17)
 	await tap("forward", 69)
@@ -562,6 +584,10 @@ func free_roam():
 	game.ui.pause_game()
 	game.ui.change_outfit()
 	game.ui.ride()
+	check(
+		game.player.skin.seated and game.player.skin.outfit.is_ancestor_of(game.crazy.dress),
+		"seated player with outfit"
+	)
 	check(game.player.vehicle == game.fleet[3], "ride mower")
 	game.press.wildlife.age = TAU / .39 - 2.15
 	await tap("forward", 104)
@@ -609,7 +635,7 @@ func dispose_game():
 	game.audio.engine.stop()
 	for channel in game.audio.channels:
 		channel.stop()
-	if DisplayServer.get_name() == "headless":
+	if DisplayServer.get_name() == "headless" or "Dummy" in OS.get_cmdline_args():
 		OS.delay_msec(100)
 	await ticks(3)
 	game.queue_free()

@@ -8,6 +8,7 @@ var pitch = -0.22
 var stamina = 100.0
 var health = 100
 var grace = 0.0
+var jumped = false
 var buffer = 0.0
 var dodging = 0.0
 var stagger = 0.0
@@ -111,6 +112,7 @@ func _physics_process(dt):
 		capsule.shape.height = 1.18 if crouched else 1.8
 		capsule.position.y = capsule.shape.height / 2
 		if buffer > 0 and grace > 0 and not crouched:
+			jumped = true
 			velocity.y = cfg.jump
 			buffer = 0
 			grace = 0
@@ -156,6 +158,8 @@ func _physics_process(dt):
 			facing = dir.normalized()
 	velocity.y -= 17 * dt
 	move_and_slide()
+	if is_on_floor():
+		jumped = false
 	if position.y < -5:
 		game.respawn()
 	if carried:

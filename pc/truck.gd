@@ -1,4 +1,5 @@
 extends CharacterBody3D
+const BRAKE = 17.
 var game
 var model = "pickup"
 var turn = 0.0
@@ -13,6 +14,7 @@ var chassis = Node3D.new()
 var suspension = preload("res://suspension.gd").new()
 var wheel_column
 var air = 0.0
+var duration = .54
 
 
 func _ready():
@@ -162,9 +164,16 @@ func exit(force = false):
 			driver.vehicle = null
 			driver.collision_layer = 2
 			driver = null
+			air = 0
+			position.y = .1
 			speed = 0
 			return
 	game.say("Doors blocked. Find a clear spot.")
+
+
+func takeoff(seconds):
+	duration = seconds
+	air = seconds
 
 
 func _physics_process(dt):
@@ -194,7 +203,7 @@ func _physics_process(dt):
 	speed = move_toward(
 		speed,
 		0 if brake else throttle * (limit if throttle > 0 else 6.0),
-		dt * (17 if brake or throttle * speed < 0 else (6 if throttle else 3))
+		dt * (BRAKE if brake or throttle * speed < 0 else (6 if throttle else 3))
 	)
 	hood.rotation.z = damage * .0012
 	hood.position.y = .24 - damage * .0016
@@ -205,19 +214,23 @@ func _physics_process(dt):
 	)
 	if abs(speed) > 1:
 		driver.yaw = lerp_angle(driver.yaw, rotation.y, dt * 2)
-	var start_z = position.z
+	var before = position
 	var hit = move_and_collide(velocity * dt)
-	if start_z < 37.8 and position.z >= 37.8 and abs(position.x + 13) < 1.45 and velocity.z > 5:
-		air = .54
+	game.chapel.drive(self, before, dt)
+	if before.z < 37.8 and position.z >= 37.8 and abs(position.x + 13) < 1.45 and velocity.z > 5:
+		takeoff(.54)
 		game.crazy.add("launch")
 	if air > 0:
 		air = maxf(0, air - dt)
-		position.y = .1 + 18 * air * (.54 - air)
+		position.y = .1 + (18 if duration == .54 else 15) * air * (duration - air)
 		if air == 0:
-			if position.distance_to(game.press.wildlife.animals.gator.global_position) < 1.85:
+			if (
+				duration == .54
+				and position.distance_to(game.press.wildlife.animals.gator.global_position) < 1.85
+			):
 				game.crazy.add("gator")
 			suspension.impulse.y -= 1.9
-			game.audio.cue("splash")
+			game.audio.cue("splash" if duration == .54 else "thump")
 	if hit:
 		suspension.impulse.x -= clampf(speed, -16, 16) * .086
 	suspension.animate(self, dt)

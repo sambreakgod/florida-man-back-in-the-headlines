@@ -1,5 +1,13 @@
 # Asset replacement and licensing
 
+## Phase 10 wedding strip and special editions
+
+The arch, aisle, ramp, cake, signs, hinged papers, parking bay and confetti are original procedural scenery made with Godot meshes, existing project materials and CPU particles. The strip reuses the park flamingo, fire effect, audio and vehicles. Headlines and witness quotes are written locally. No new external assets, services or plugins are needed.
+
+- Replace the scenery in `pc/chapel.gd` under `build_chapel`, `build_jump` and `build_court`. Keep the route along +X at the lane centre `START.z`. Preserve the cake visibility root, gate pivots at the outer posts, particle nodes and trigger constants, or update the crossing widths and heights to match. Update the Chapel waypoint in `season.gd` if moving the strip.
+- Keep `editions.gd` IDs stable across saves. Each entry lists required tags, display name, clue, headline and quote. The first match leads the newspaper. All matches can set records. Keep the two-column collection layout in mind before adding an eleventh card.
+- `docs/wedding.webp` uses gameplay frames from `art_source/wedding.gd`. The existing asset licensing notes, including those for Jimmy, still apply.
+
 ## Phase 9 animation
 
 All new motion curves, joint controls, wind shaders and prop attachments were authored in code for this project. The preview uses game assets and scripted cameras. The resident mesh was rebuilt from the same three CC0 MakeHuman files listed below. Jimmy’s supplied scene and audio are unchanged.

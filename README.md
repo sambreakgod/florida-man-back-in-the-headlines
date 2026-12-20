@@ -1,8 +1,29 @@
 # Florida Man · PC Edition
 
-BreakGod Studios | Phase 9 gameplay prototype | Godot 4.3 stable, standard GDScript build
+BreakGod Studios | Phase 10 gameplay prototype | Godot 4.3 stable, standard GDScript build
 
 Free roam in Gator Creek. The goal is the biggest single **Crazy Score** and the most outrageous front page. No assigned mission or required route.
+
+## Phase 10 · Till tow do us part
+
+![Jimmy gets married, jumps a wedding cake and breaks through divorce papers on the leopard mower](docs/wedding.webp)
+
+*Godot gameplay captured with scripted inputs and the regular vehicle camera.*
+
+**Try for 24,192,000 points.** Import `pc/project.godot` in Godot 4.3, press Play and choose New Game or Continue.
+
+1. On foot with empty hands and no pursuit, press **Esc → Change into dress → Wedding run**. If Jimmy already has the dress on, choose **Wedding run** directly.
+2. Hold **↑**. Drive past the burning barrel, get married under the arch, jump the cake and tear through the divorce papers.
+3. At **BRAKE NOW**, release **↑** and hold **Space** until the mower stops inside the gold honeymoon bay. Give it half a second to register.
+4. Press **Tab → Print now** or let the 12-second timer run out. Open **Tab → Special editions** to read all three front pages. Stop and press **E** to get off the mower before another attempt.
+
+| Mower | Dress | Fire | Wedding | Ramp | Clear cake | Divorce | Park |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| ×40 | ×4 | ×5 | ×6 | ×8 | ×10 | ×7 | ×9 |
+
+**There are ten special editions to find.** The archive shows a clue for each and keeps the best run for each headline, even after it leaves your top five. Try reversing through the arch, driving slowly enough to smash the cake, tossing a flamingo through the arch or jump-throwing a prop at a parked vehicle. The original flaming mower and gator combo earns **Close shave**.
+
+Explore on your own with **M → Chapel**. The strip is on the north road by the scrap yard. All four vehicles can score there. The pause shortcuts repair and reposition the mower and file any active run.
 
 ## Phase 9 · Gator Creek in motion
 
@@ -56,7 +77,7 @@ Import `pc/project.godot` in Godot 4.3 and press Play. Choose New Game or Contin
 | Fly off the pier | 8 |
 | Land on the gator | 12 |
 
-**40 × 4 × 5 × 8 × 12 = 76,800.** A miss still earns the jump. After 12 seconds without a new action, press **Tab** and open the latest story for its full breakdown.
+**40 × 4 × 5 × 8 × 12 = 76,800.** A miss still earns the jump. Use **Tab → Print now** to see the breakdown immediately, or open the latest story after 12 seconds without a new action.
 
 ![A scored front page from the game](docs/headline.jpg)
 
@@ -103,7 +124,7 @@ Try tossing a cone into the abandoned pool ring. Visit the swamp with a camera o
 
 ### Persistence
 
-Pause and use Save game or Save & quit. Progress also saves on story unlocks and every 25 simulation seconds. Godot stores `gator.cfg` under its application user data directory for **Florida Man PC**. Continue restores position, facing, health, the original three vehicle transforms and damage, route checkpoint, introductions, local reputation, broken fences, time of day, completed clippings and your dress, catch records and filed scores. Carrying restarts at pickup. Saving while driving returns Jimmy home on foot. The mower resets by the pier. Unfiled combos, loose props, residents, police activity, mailbox damage and stamina reset. Save & quit files the active combo. Previous saves default to empty score and catch records. There is no cloud sync.
+Pause and use Save game or Save & quit. Progress also saves on story unlocks and every 25 simulation seconds. Godot stores `gator.cfg` under its application user data directory for **Florida Man PC**. Continue restores position, facing, health, the original three vehicle transforms and damage, route checkpoint, introductions, local reputation, broken fences, time of day, completed clippings and your dress, catch records, special editions and filed scores. Carrying restarts at pickup. Saving while driving returns Jimmy home on foot. The mower resets by the pier. Unfiled combos, loose props, residents, police activity, mailbox damage and stamina reset. Save & quit files the active combo. Existing saves start with an empty collection for any records they lack. Earlier runs do not unlock special editions retroactively. There is no cloud sync.
 
 ## Development
 
@@ -111,6 +132,6 @@ Pause and use Save game or Save & quit. Progress also saves on story unlocks and
 - [Asset replacement and licensing](ASSETS.md)
 - [Known issues and roadmap](ROADMAP.md)
 
-The entry scene is `game.tscn`. Its script coordinates free roam, save data, sheriff visibility and article events. Each actor, the park, pickup, physics prop, player, figure and interface has its own scene. The Art and Controls autoloads own shared procedural resources and input preferences. Change motion and pursuit tuning in `balance.gd`, mass and dimensions in `prop.gd`, the cast in `game.gd` and fixed article copy in `paper.gd`.
+The entry scene is `game.tscn`. Its script coordinates free roam, save data, sheriff visibility and article events. Each actor, the park, pickup, physics prop, player, figure and interface has its own scene. The Art and Controls autoloads own shared procedural resources and input preferences. Change motion and pursuit tuning in `balance.gd`, mass and dimensions in `prop.gd`, the cast in `game.gd` and fixed article copy in `paper.gd`. Special edition conditions, headlines and witness quotes live in `editions.gd`.
 
 Collision layers use bit values 1 for scenery, 2 for actors, 4 for loose objects and 8 for vehicles. The spring arm tests scenery. The AStarGrid2D uses 1 m cells with building footprints and a temporary truck footprint during routing. Coordinates are in metres with +Y up and local −Z forward.

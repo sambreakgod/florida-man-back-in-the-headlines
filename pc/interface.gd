@@ -11,7 +11,10 @@ var hud
 var panel
 var message
 var prompt
+var timer_bar
+var live_special
 var objective
+var fitted_line = ""
 var stats
 var tutorial
 var bearing
@@ -43,7 +46,10 @@ func _ready():
 	rect(hud, 28, 26, 535, 73, Color("10292aed"))
 	rect(hud, 28, 26, 5, 73, AMBER)
 	objective = label(hud, "", 45, 36, 16)
-	bearing = label(hud, "", 46, 121, 18, AMBER)
+	timer_bar = rect(hud, 33, 96, 530, 3, AMBER)
+	timer_bar.hide()
+	live_special = label(hud, "", 46, 106, 16, AMBER)
+	bearing = label(hud, "", 46, 138, 18, AMBER)
 	stats = label(hud, "", 36, 655, 16)
 	tutorial = label(hud, "", 40, 510, 17)
 	heat = label(hud, "", 1030, 30, 26, AMBER)
@@ -122,7 +128,7 @@ func home():
 	label(panel, "B R E A K G O D    /    S T U D I O S", 76, 64, 15, AMBER)
 	label(panel, "FLORIDA", 68, 114, 96, CREAM, serif)
 	label(panel, "MAN", 68, 214, 106, AMBER, serif)
-	label(panel, "GATOR CREEK     •     FREE ROAM   /   09", 78, 363, 17)
+	label(panel, "GATOR CREEK     •     FREE ROAM   /   10", 78, 363, 17)
 	button("New Game", 78, 435, new_game).grab_focus()
 	button("Continue", 78, 487, func(): game.start(true)).disabled = not FileAccess.file_exists(
 		game.SAVE
@@ -160,8 +166,26 @@ func pause_game():
 		change_outfit
 	)
 	button("Leopard mower   ×40", 485, 305, ride).disabled = not game.press.ready_to_shoot()
-	label(panel, "Drive straight off the pier. Time the landing.", 485, 365, 17, AMBER)
-	label(panel, "The burning barrel adds ×5 for nine seconds.", 485, 396, 17)
+	label(panel, "NORTH ROAD    /    JUST MOWED", 875, 206, 15, AMBER)
+	var wedding = button("Wedding run   ×40", 875, 250, ride.bind(true), 325)
+	wedding.disabled = not game.press.ready_to_shoot()
+	label(panel, "Drive through the arch. Jump the", 875, 316, 16)
+	label(panel, "cake. Smash the divorce papers.", 875, 341, 16)
+	label(panel, "Stop in the gold bay for ×9.", 875, 371, 16, AMBER)
+	button("Special editions", 875, 525, archive, 325)
+	label(
+		panel,
+		(
+			"%d of %d front pages collected"
+			% [game.crazy.editions.size(), game.crazy.Editions.STORIES.size()]
+		),
+		875,
+		582,
+		16,
+		AMBER
+	)
+	label(panel, "Drive off the pier. Aim for the gator.", 485, 365, 17, AMBER)
+	label(panel, "Burning barrel   ×5 for nine seconds.", 485, 396, 17)
 	button(
 		"Save game",
 		80,
@@ -179,11 +203,7 @@ func pause_game():
 	fish.disabled = not game.press.ready_to_shoot()
 	label(
 		panel,
-		(
-			"On foot with empty hands and no pursuit."
-			if fish.disabled
-			else "Cast for three local stories."
-		),
+		"On foot, empty hands, no pursuit." if fish.disabled else "Cast for three local stories.",
 		485,
 		582,
 		17,
@@ -197,18 +217,28 @@ func change_outfit():
 	pause_game()
 
 
-func ride():
+func ride(wedding = false):
 	if not game.press.ready_to_shoot():
 		return
 	game.crazy.file()
 	var mower = game.fleet[3]
-	mower.position = Vector3(-13, .1, 30)
-	mower.rotation = Vector3(0, PI, 0)
+	mower.position = game.chapel.START if wedding else Vector3(-13, .1, 30)
+	mower.rotation = Vector3(0, -PI / 2 if wedding else PI, 0)
+	mower.damage = 0
+	mower.turn = 0
+	mower.suspension.offset = Vector3.ZERO
+	mower.suspension.impulse = Vector3.ZERO
+	mower.suspension.last_speed = 0.
+	if wedding:
+		game.chapel.reset_course()
+		game.season.waypoint = ""
+		game.say("WEDDING RUN    /    Hold ↑ through the arch and over the cake.", 2.1)
 	mower.velocity = Vector3.ZERO
 	mower.speed = 0
 	mower.air = 0
 	game.player.position = mower.position
 	mower.interact(game.player)
+	game.player.pivot.rotation.y = game.player.yaw
 	resume()
 
 
@@ -235,7 +265,9 @@ func back():
 			pause_game()
 		else:
 			home()
-	elif page == "article":
+	elif page == "special":
+		archive()
+	elif page in ["article", "archive"]:
 		book()
 	elif game.player:
 		resume()
@@ -400,6 +432,15 @@ func book():
 	var c = game.crazy
 	label(panel, "The Gator Creek Gazette", 76, 36, 54, CREAM, serif)
 	label(panel, "CRAZY SCORE    /    PERSONAL BEST   %d" % c.best(), 80, 119, 19, AMBER)
+	if c.actions:
+		button("Print now", 756, 90, print_run, 140)
+	button(
+		"Special editions    %d / %d" % [c.editions.size(), c.Editions.STORIES.size()],
+		912,
+		90,
+		archive,
+		276
+	)
 	if c.last.is_empty():
 		label(panel, "Your front page is blank.", 80, 198, 36, CREAM, serif)
 		label(
@@ -434,14 +475,68 @@ func book():
 	button("Swamp photos", 850, 620, field_desk)
 
 
-func read_story(story):
-	begin("article")
+func print_run():
+	game.crazy.file()
+	read_story(game.crazy.last)
+
+
+func archive():
+	begin("archive")
+	var c = game.crazy
+	var catalog = c.Editions.STORIES
+	label(panel, "Special editions", 68, 25, 52, CREAM, serif)
+	label(
+		panel,
+		"GATOR CREEK GAZETTE    /    %02d OF %02d IN PRINT" % [c.editions.size(), catalog.size()],
+		72,
+		98,
+		16,
+		AMBER
+	)
+	label(
+		panel,
+		"Chain up to six different stunts. Print now or wait 12 seconds after the last one.",
+		72,
+		130,
+		17
+	)
+	for i in catalog.size():
+		var id = catalog.keys()[i]
+		var entry = catalog[id]
+		var x = 72 + 580 * (i / 5)
+		var y = 177 + 84 * (i % 5)
+		var story = c.editions.get(id)
+		var card = rect(panel, x, y, 558, 74, CREAM if story else Color("1b3939"))
+		rect(card, 0, 0, 5, 74, Color("9d372b") if story else Color("58716a"))
+		label(card, "%02d    %s" % [i + 1, entry[1]], 15, 8, 19, INK if story else AMBER)
+		label(card, entry[2], 15, 41, 15, INK if story else CREAM)
+		if story:
+			var read = button(
+				"Read   /   %d" % story.score, x + 318, y + 4, read_story.bind(story, true), 235
+			)
+			read.custom_minimum_size.y = 34
+			read.size.y = 34
+		elif id in c.matches:
+			label(card, "IN PROGRESS", 409, 11, 14, AMBER)
+	button("Back to scores", 72, 626, book, 305).grab_focus()
+	button("Return to park", 392, 626, resume, 305)
+	if c.actions:
+		button("Print now    /    %d" % c.score(), 712, 626, print_run, 350)
+
+
+func read_story(story, from_archive = false):
+	begin("special" if from_archive else "article")
 	var page_rect = rect(panel, 130, 52, 1020, 542, CREAM)
 	label(page_rect, "The Gator Creek Gazette", 48, 22, 55, INK, serif)
 	rect(page_rect, 48, 106, 924, 4, INK)
+	var section = "BREAKING NEWS"
+	if story.has("edition"):
+		section = (
+			"SPECIAL EDITION    •    " + game.crazy.Editions.STORIES[story.edition][1].to_upper()
+		)
 	label(
 		page_rect,
-		"BREAKING NEWS     /     %d CRAZY POINTS" % story.score,
+		"%s     /     %d CRAZY POINTS" % [section, story.score],
 		48,
 		126,
 		19,
@@ -462,7 +557,26 @@ func read_story(story):
 	quote.text = story.get("quote", "")
 	if story.headline.length() > 120:
 		quote.hide()
-	button("Back to scores", 464, 625, book).grab_focus()
+	(
+		button(
+			"Back to editions" if from_archive else "Back to scores",
+			464,
+			625,
+			archive if from_archive else book
+		)
+		. grab_focus()
+	)
+	page_rect.pivot_offset = page_rect.size * .5
+	page_rect.scale = Vector2.ONE * .82
+	page_rect.rotation = -.063
+	var reveal = page_rect.create_tween().set_parallel()
+	(
+		reveal
+		. tween_property(page_rect, "scale", Vector2.ONE, .32)
+		. set_trans(Tween.TRANS_BACK)
+		. set_ease(Tween.EASE_OUT)
+	)
+	reveal.tween_property(page_rect, "rotation", 0., .27)
 
 
 func clippings():
@@ -526,15 +640,15 @@ func destinations():
 		var distance = game.player.position.distance_to(season.PLACES[place])
 		var b = button(
 			"%s     %d m" % [place, distance],
-			80 + 380 * (i / 4),
-			210 + (i % 4) * 65,
+			80 + 380 * (i / 5),
+			210 + (i % 5) * 61,
 			travel.bind(place)
 		)
 		if i == 0:
 			b.grab_focus()
 		i += 1
-	button("Clear waypoint", 80, 506, travel.bind(""))
-	button("Back", 80, 580, resume)
+	button("Clear waypoint", 80, 538, travel.bind(""))
+	button("Back", 80, 600, resume)
 	var big = preload("res://radar.gd").new()
 	big.game = game
 	panel.add_child(big)
@@ -630,6 +744,13 @@ func _process(dt):
 	objective.text = (
 		"FREE ROAM    /    BEST   %d\nChain stunts to multiply your crazy score." % c.best()
 	)
+	timer_bar.visible = c.remaining > 0
+	timer_bar.size.x = 530. * clampf(c.remaining / c.WINDOW, 0, 1)
+	live_special.text = ""
+	if c.matches:
+		live_special.text = (
+			"SPECIAL EDITION    /    " + c.Editions.STORIES[c.matches[0]][1].to_upper()
+		)
 	if c.remaining > 0:
 		objective.text = (
 			"CRAZY   %d    /    %.1f s    /    BEST   %d\n%s"
@@ -639,6 +760,11 @@ func _process(dt):
 		objective.text = (
 			"LAST   %d    /    BEST   %d\n%s" % [c.last.score, c.best(), c.last.headline.left(42)]
 		)
+	var line = objective.text.get_slice("\n", 1)
+	if line != fitted_line:
+		fitted_line = line
+		var width = sans.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+		objective.add_theme_font_size_override("font_size", min(16, int(16 * 500 / maxf(1, width))))
 	radar.queue_redraw()
 	var hour = game.weather.hour
 	details.text = (
@@ -674,6 +800,21 @@ func _process(dt):
 	)
 	prompt.text = ""
 	if p.vehicle:
+		if (
+			"divorce" in c.actions
+			and not "suite" in c.actions
+			and p.vehicle.position.distance_to(game.chapel.BAY) < 14
+		):
+			var gap = game.chapel.BAY.x - p.vehicle.position.x
+			var braking_distance = p.vehicle.speed * p.vehicle.speed / (2. * p.vehicle.BRAKE)
+			if absf(gap) < 2.9:
+				tutorial.text = "Hold %s    /    Stop in the gold bay   ×9" % Controls.hint("jump")
+			elif gap > 0 and gap <= braking_distance + 3.6 and p.vehicle.velocity.x > 0:
+				tutorial.text = (
+					"%s    /    BRAKE NOW    •    Honeymoon parking   ×9" % Controls.hint("jump")
+				)
+			else:
+				tutorial.text = "Stop in the gold honeymoon bay   ×9"
 		prompt.text = (
 			"%s   •   %d km/h    /    Damage %d%%    /    %s  Brake    %s  Exit"
 			% [

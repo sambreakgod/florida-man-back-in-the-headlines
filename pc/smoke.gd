@@ -252,6 +252,7 @@ func _ready():
 	await ticks(70)
 	test_idles()
 	test_motion()
+	await phase_ten()
 	await dispose_game()
 	await ticks(8)
 	print(failed, " failed")
@@ -616,6 +617,7 @@ func free_roam():
 	await snap("jump5")
 	await tap("forward", 27)
 	check("gator" in c.actions and c.score() == 40 * 4 * 5 * 8 * 12, "mower dress fire gator combo")
+	check("reptile" in c.matches, "classic stunt earns special edition")
 	var score = c.score()
 	c.add("launch")
 	check(score == c.score(), "repeat stunt ignored")
@@ -764,6 +766,8 @@ func test_motion():
 		"gripping fingers and speech"
 	)
 	actor.state = "walk"
+	# Measure the same part of a stride regardless of the previous AI route.
+	body.gait.cycle = 0.
 	var contacts = 0
 	for i in 60:
 		body.animate(1. / 60, 1.3)
@@ -806,3 +810,137 @@ func test_motion():
 	game.bird.spring_speed = 2.
 	game.bird._physics_process(1. / 60)
 	check(absf(game.bird.hinge.rotation.x) > .01, "flamingo neck flex")
+
+
+func trick_shot(item, at, yaw, pitch, jump = true):
+	var p = game.player
+	p.position = at
+	p.velocity = Vector3.ZERO
+	p.yaw = yaw
+	p.pitch = pitch
+	p.pivot.rotation.y = yaw
+	p.arm.rotation.x = pitch
+	p.facing = -p.pivot.basis.z
+	item.position = at + p.facing + Vector3.UP
+	item.interact(p)
+	await ticks(34)
+	if jump:
+		await tap("jump")
+	await tap("toss")
+	await ticks(74)
+
+
+func phase_ten():
+	await dispose_game()
+	await ticks(4)
+	spawn_game()
+	game.start(false)
+	await ticks(5)
+	var chapel = game.chapel
+	var ui = game.ui
+	var c = game.crazy
+	var p = game.player
+	ui.pause_game()
+	ui.change_outfit()
+	await snap("weddingmenu")
+	ui.ride(true)
+	var mower = p.vehicle
+	check(mower == game.fleet[3] and mower.position == chapel.START, "wedding shortcut faces east")
+	Input.action_press("forward")
+	await ticks(100)
+	await snap("wedding")
+	await ticks(85)
+	await snap("cake")
+	await ticks(18)
+	await snap("airborne")
+	await ticks(76)
+	Input.action_release("forward")
+	await tap("jump", 80)
+	check(
+		"wedding" in c.actions and "clear" in c.actions and "frosting" not in c.actions,
+		"clear the wedding cake"
+	)
+	check("divorce" in c.actions and "suite" in c.actions, "papers and honeymoon stop")
+	check(c.score() == 40 * 4 * 5 * 6 * 8 * 10 * 7 * 9, "full honeymoon multiplier")
+	check(c.matches == ["annulment", "parking", "mowed"], "stack three special editions")
+	ui.book()
+	ui.print_run()
+	await ticks(32)
+	await snap("weddingpage")
+	check(c.last.get("edition", "") == "annulment" and c.remaining == 0, "print lead story now")
+	check(
+		"flaming dress" in c.last.headline and "leopard mower" in c.last.headline,
+		"lead story reflects multiplier"
+	)
+	var record_score = c.best()
+	ui.back()
+	ui.archive()
+	await ticks(3)
+	await snap("specials")
+	check(ui.page == "archive" and c.editions.size() == 3, "read newspaper collection")
+	ui.read_story(c.editions.mowed, true)
+	ui.back()
+	check(ui.page == "archive", "return to collection")
+	ui.resume()
+	await dispose_game()
+	await ticks(4)
+	spawn_game()
+	game.start(true)
+	p = game.player
+	chapel = game.chapel
+	c = game.crazy
+	check(
+		c.editions.size() == 3 and c.editions.mowed.score == record_score,
+		"edition records persisted"
+	)
+	game.ui.pause_game()
+	game.ui.ride(true)
+	mower = p.vehicle
+	mower.position = Vector3(-16., .1, -19.)
+	await tap("back", 100)
+	check("coldfeet" in c.matches, "reverse wedding")
+	c.file()
+	check(c.editions.mowed.score == record_score, "lower score keeps edition record")
+	mower.position = Vector3(-24, .1, -19.)
+	mower.velocity = Vector3.ZERO
+	mower.speed = 0.
+	mower.damage = 100
+	await tap("forward", 225)
+	check("icing" in c.matches and "clear" not in c.actions, "slow mower cuts cake")
+	mower.exit(true)
+	c.file()
+	await ticks(5)
+	check(not chapel.through_arch(Vector3(-22, 2, -13), Vector3(-20, 2, -13)), "miss outside arch")
+	await trick_shot(chapel.bird, Vector3(-25, .08, -19), -PI / 2, -.22, false)
+	check("bouquet" in c.matches and "airthrow" not in c.actions, "flamingo bouquet from ground")
+	c.file()
+	await trick_shot(game.props[2], Vector3(6, .08, 2.3), PI, -.35)
+	check("valet" in c.matches, "jump throw hits pickup")
+	c.file()
+	await trick_shot(game.bird, Vector3(2, .08, 4.2), PI, -.24)
+	check("birdshot" in c.matches, "airborne yard delivery")
+	c.file()
+	await trick_shot(game.pool.cone, Vector3(3, .08, 19.2), PI, -.54)
+	check("poolside" in c.matches, "jump throw sinks pool cone")
+	c.file()
+	check(c.editions.size() == 9 and c.history.size() == 5, "archive outlives leaderboard")
+	await dispose_game()
+	await ticks(4)
+	spawn_game()
+	game.start(true)
+	c = game.crazy
+	check(
+		(
+			c.editions.size() == 9
+			and c.editions.has("poolside")
+			and c.editions.mowed.score == record_score
+		),
+		"reload editions outside top five"
+	)
+	for action in ["punch", "kick", "throw", "post", "crash", "house"]:
+		c.add(action)
+	c.advance(.5)
+	check(
+		not c.add("escape") and c.actions.size() == c.LIMIT and c.remaining < c.WINDOW,
+		"six stunts cap without extra time"
+	)

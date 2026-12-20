@@ -12,7 +12,7 @@ godot --fixed-fps 60 smoke.tscn -- --park-test
 
 Use the second command with a display. Leave the window focused and do not provide input. The test uses a fixed random seed, writes `user://test-headless.cfg` or `user://test.cfg` (rendered) separately from player progress and returns a nonzero status for failed checks. The rendered run captures menu, home, street, pool, night, standings and article PNGs under `user://`. It turns off drawing between captures to reduce test time. The headless run substitutes plain nodes for 3D text to avoid a Godot 4.3 dummy renderer teardown error. Use default preferences when reproducing the test.
 
-Expect **139 PASS lines headless or 146 with a display**, **0 failed**, no script errors and exit status 0. These are assertions in one integrated scenario. It opens settings, starts gameplay through the game API, uses action inputs to leave the trailer, jump, crouch, approach Burt, turn back for the bird and throw it. It checks article layout, the scrapbook, melee, pursuit, arrest, vehicle control, a fresh-scene reload, pause, carrying, dropping, throwing, an impact and the six original stories, the new cone challenge, guide visibility, skeleton bindings, synthesized sample generation and the seventh story across another reload. Phase 3 exercises synthetic key events for all four arrows, destination selection, deliveries, driving through all gates, storm and night stories, fence damage, ragdoll fall and recovery, backup, all 22 articles and reloading the county title. Later checks reposition actors and the truck to isolate encounters. This does not test native input devices, manual menu clicks or every route.
+Expect **161 PASS lines headless or 168 with a display**, **0 failed**, no script errors and exit status 0. These are assertions in one integrated scenario. It opens settings, starts gameplay through the game API, uses action inputs to leave the trailer, jump, crouch, approach Burt, turn back for the bird and throw it. It checks article layout, the scrapbook, melee, pursuit, arrest, vehicle control, a fresh-scene reload, pause, carrying, dropping, throwing, an impact and the six original stories, the new cone challenge, guide visibility, skeleton bindings, synthesized sample generation and the seventh story across another reload. Phase 3 exercises synthetic key events for all four arrows, destination selection, deliveries, driving through all gates, storm and night stories, fence damage, ragdoll fall and recovery, backup, all 22 articles and reloading the county title. Later checks reposition actors and the truck to isolate encounters. This does not test native input devices, manual menu clicks or every route.
 
 The fishing checks exercise early strikes, expired bites, slack and snap failures, all three catches, record replacement and reload. The free-roam test starts fresh, aligns the moving gator phase, drives with the forward action and checks score composition, duplicates, filing, layout, reload, sedan scoring and a simulated crowd. It fixes Burt’s initial idle timer for the conversation fixture.
 
@@ -39,7 +39,7 @@ godot --headless --main-pack build/FloridaMan.pck --quit-after 5
 
 ## Export universal macOS
 
-Install the official 4.3 stable macOS template. From `pc`, run `godot --headless --export-release macOS build/FloridaMan-Phase9-Mac.zip` after creating the build directory. Include the engine notices alongside the app. The preset enables ETC2/ASTC imports and uses ad hoc signing without Apple notarization. Extract on a Mac, open the .app and test Continue with a backed-up Phase 1 save. Test both CPU architectures and Mac keyboard, mouse, sound, camera capture and fullscreen before release.
+Install the official 4.3 stable macOS template. From `pc`, run `godot --headless --export-release macOS build/FloridaMan-Phase10-Mac.zip` after creating the build directory. Include the engine notices alongside the app. The preset enables ETC2/ASTC imports and uses ad hoc signing without Apple notarization. Extract on a Mac, open the .app and test Continue with a backed-up Phase 1 save. Test both CPU architectures and Mac keyboard, mouse, sound, camera capture and fullscreen before release.
 
 ## Phase 4 photo verification
 
@@ -83,3 +83,18 @@ ffmpeg -framerate 15 -i /tmp/gator-motion/%03d.png -frames:v 120 -c:v libwebp_an
 ```
 
 Godot 4.3 stable on Linux passed 139 headless and 146 OpenGL Compatibility checks from a clean staging directory. The virtual display used Mesa software rendering without V-sync. An initial shutdown warning traced to WAV playback in the test. The final verbose runs completed without leaked resources after the fixture stopped and released streams before teardown. Sound used a dummy device. The universal macOS and x86-64 Windows archives passed ZIP validation. Both exported game packs loaded the park for 80 physics frames in Linux Godot. Native execution, audible timing and laptop frame rates remain unverified.
+
+## Phase 10 free-roam stunts
+
+The integrated test drives the mower from the Wedding run shortcut and brakes after the gates. It checks all eight multipliers, three simultaneous headlines, the newspaper, return navigation, a lower-scoring replay and a fresh-scene reload. It separately tests a reverse wedding, a slow cake smash, an arch miss, the flamingo bouquet, a parked pickup hit, Burt’s yard, the pool ring and the earlier pier stunt. The test sets initial positions and aims for individual trick shots. It checks nine saved editions outside a five-entry leaderboard, the six-action cap and the tenth edition in the separate pier fixture.
+
+For an end-to-end check, follow the [wedding route](README.md) with a physical keyboard. Try a late stop, then reverse into the bay before time runs out. Let the combo expire on its own, check **Tab → Special editions** and compare the reloaded record. Test an older save with no editions key, both keyboard and pad focus, and storm braking. Check the interface at each resolution. Quit directly from the menu as well as after a run.
+
+To regenerate the gameplay preview with a display and FFmpeg, run from `pc` with default preferences. The script stages the outfit, shortcut, acceleration, brake and newspaper through game functions and action inputs. It uses `user://wedding_preview.cfg` and writes 132 frames in a temporary directory.
+
+```sh
+godot --audio-driver Dummy --fixed-fps 15 --script "$PWD/../art_source/wedding.gd"
+ffmpeg -framerate 15 -i /tmp/gator-wedding/%03d.png -frames:v 132 -c:v libwebp_anim -quality 76 -loop 0 ../docs/wedding.webp
+```
+
+Godot 4.3 on Linux passed 161 headless checks and 168 with OpenGL Compatibility on Mesa. Audio used the dummy driver. The virtual display lacked V-sync. An initial main-menu shutdown check exposed an unparented chapel node, now created only when entering the park. The repeated menu and gameplay runs exited cleanly. Both desktop ZIPs passed integrity checks. Running each exported pack in Linux Godot with scripted inputs produced 24,192,000 points and three editions. Neither native executable has been tested on its target OS.

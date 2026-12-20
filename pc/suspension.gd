@@ -28,7 +28,7 @@ func animate(car, dt):
 	var chatter = roughness * sin(2 * spin) * minf(absf(car.speed), 1)
 	var target = Vector3(.003 * acceleration, chatter, -corner * .062)
 	if car.air > 0:
-		target = Vector3((car.air - .27) * .7, .032, corner * .034)
+		target = Vector3((car.air - car.duration * .5) * .7, .032, corner * .034)
 	# Substep for stable response at low physics rates.
 	var count = maxi(1, ceili(dt * 100))
 	var step = dt / count

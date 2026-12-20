@@ -2,6 +2,8 @@ extends RefCounted
 var rng = RandomNumberGenerator.new()
 var cards = {}
 var crown
+var breeze = []
+var flag = PlaneMesh.new()
 
 
 func _init():
@@ -21,9 +23,29 @@ func _init():
 			mat.billboard_keep_scale = true
 			mat.albedo_color = Color("afb8be")
 		var quad = QuadMesh.new()
-		quad.material = mat
+		if id in ["tuft", "palm"]:
+			var flexible = ShaderMaterial.new()
+			flexible.shader = preload("res://fronds.gdshader")
+			flexible.set_shader_parameter("palm", id == "palm")
+			flexible.set_shader_parameter("leaves", mat.albedo_texture)
+			breeze.append(flexible)
+			quad.material = flexible
+		else:
+			quad.material = mat
 		cards[id] = quad
 	crown = build_crown()
+	flag.orientation = PlaneMesh.FACE_Z
+	flag.size = Vector2(1.32, .70)
+	flag.subdivide_width = 32
+	flag.subdivide_depth = 10
+	flag.material = ShaderMaterial.new()
+	flag.material.shader = preload("res://pennant.gdshader")
+	breeze.append(flag.material)
+
+
+func wind(clock, wetness):
+	for material in breeze:
+		material.set_shader_parameter("wind", Vector2(clock, wetness))
 
 
 func place(parent, mesh, p, size, shadow = false):

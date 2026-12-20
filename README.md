@@ -1,8 +1,22 @@
 # Florida Man · PC Edition
 
-BreakGod Studios | Phase 8 gameplay prototype | Godot 4.3 stable, standard GDScript build
+BreakGod Studios | Phase 9 gameplay prototype | Godot 4.3 stable, standard GDScript build
 
 Free roam in Gator Creek. The goal is the biggest single **Crazy Score** and the most outrageous front page. No assigned mission or required route.
+
+## Phase 9 · Gator Creek in motion
+
+![Burt checks his watch, a heron hunts and Jimmy steers the leopard mower](docs/gator-motion.webp)
+
+*Eight-second preview rendered in Godot with staged camera angles and positions. The game uses the same animation code.*
+
+Walk outside with the **arrow keys** and look for Burt near the next trailer. Watch him check his wrist, then press **E** to chat. Darla shades her eyes, Skip scratches his head, Moe stretches his back, June fans herself and officers check their radios. Residents blink, glance at Jimmy and gesture while speaking. Look for the phone when someone calls in a disturbance.
+
+- **On foot**, watch the heel roll and knee bend as you walk, crouch and jump. Try a punch, kick, dodge and throw. Jimmy grips the bottle with one hand.
+- **Behind the wheel**, accelerate, brake and turn. Watch the front wheels and body tilt. On the mower, Jimmy turns with the steering wheel and absorbs the landing.
+- **At the pier**, watch for the heron's strike, the slider ducking into its shell and the gator paddling. Try fishing to see the rod bend and line sag. Watch the palm fronds, flags and grass as a storm comes through.
+
+The new motion is procedural. Jimmy retains his four supplied clips. The residents have their own 50-joint rig and still use placeholder models. See [limitations and next steps](ROADMAP.md).
 
 ## Phase 8 · Jimmy gets bored
 

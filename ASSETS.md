@@ -1,10 +1,20 @@
 # Asset replacement and licensing
 
+## Phase 9 animation
+
+All new motion curves, joint controls, wind shaders and prop attachments were authored in code for this project. The preview uses game assets and scripted cameras. The resident mesh was rebuilt from the same three CC0 MakeHuman files listed below. Jimmy’s supplied scene and audio are unchanged.
+
+- `figure.gd` and `gait.gd` drive the eleven shared joints plus ankles 11–12. The leg solver uses separate segment lengths for Jimmy and the residents. The original eleven indices stay fixed for `tumble.gd`.
+- `resident_motion.gd` adds wrists 13–14, eyelids 15–16, jaw 17, toes 18–19 and the thirty finger segments 20–49. Match the channel order in `tools/rig.py` when adding joints. Hand targets are in the upright figure’s coordinate system, relative to its chest motion. Phone, watch and radio use bone attachments.
+- `jimmy_visual.gd` maps ankles to the supplied feet, samples run contacts and closes curl joints around props. Recalibrate contact phases and the bottle socket if the animation or skeleton changes.
+- `suspension.gd` expects a separate visual chassis, front wheels at negative Z and local X axles. Leave collision shapes on the body. Preserve the mower’s steering column pivot. The lid and flamingo neck in `prop.gd` use decorative hinges.
+- `breeze.gdshaderinc` reads simulation time and storm wetness from `weather.gd` through `plants.gd`. Palm UV.x runs from stem to tip. The flag’s pole is at UV.x zero.
+
 ## Phase 8 player
 
 The project owner supplied `Jimmy.glb` and `Jimmy_Fart.wav` in `Jimmy_Animation_Pack.zip`. The SHA-256 of the original GLB is `acdda2f052093af72f55b0ef5f088e50a360441b0c83d065711f938658ae420b`. The original file stays outside the repository. The game scene contains a derivative mesh, texture, skeleton and adjusted animation. The upload contained no separate license or attribution statement. The Mixamo-style joint names do not establish licensing. Confirm model, texture, audio and animation redistribution and commercial rights with their creators before commercial release.
 
-The Blender 4.3 pass reduces 100,000 to 37,999 triangles and limits skinning to four influences. The Godot 4.3 pass stores the 57 bones including 24 finger joints, a 1536-square texture with mipmaps and the looping run and three one-shot gestures in `pc/jimmy_model.scn`. Forward displacement is removed from the hip keys. `jimmy_visual.gd` blends the clip with the existing 11-joint procedural motion and converts the T-pose rest axes for the upper arms and elbows.
+The Blender 4.3 pass reduces 100,000 to 37,999 triangles and limits skinning to four influences. The Godot 4.3 pass stores the 57 bones including 24 finger joints, a 1536-square texture with mipmaps and the looping run and three one-shot gestures in `pc/jimmy_model.scn`. Forward displacement is removed from the hip keys. `jimmy_visual.gd` blends the clip with the shared procedural motion and converts the T-pose rest axes for the upper arms and elbows.
 
 To regenerate the player from the same source, run from `pc/` on a system with Blender 4.3, Godot 4.3 and FFmpeg on PATH.
 
@@ -31,7 +41,7 @@ godot --headless --script "$PWD/../art_source/bake.gd"
 The baker cuts atlas regions, blends opposing tile edges, derives normal maps from brightness and generates mipmaps. Adjust the pixel regions for new atlas sizes. The ground and housing inputs are 1254 × 1254. The foliage crops have individual bounds. The sky covers the upper hemisphere with horizontal repetition.
 
 - `plants.gd` builds a shared arched palm crown, crossed grass cards and a distant tree border.
-- `scenery.gd` groups static decorations into MultiMeshes by cell and material. Keep interactive, animated and individually hidden objects outside these groups.
+- `scenery.gd` groups static decorations into MultiMeshes by cell and material. Grass tufts share one wind shader. Keep interactive and individually hidden objects outside these groups.
 - `park.gd`, `art.gd` and `weather.gd` bind the materials. Preserve resource names or update their loads. Check daytime, night and storms before committing new source textures and baked resources.
 
 ## Future resident pipeline
@@ -77,7 +87,7 @@ python3 ../tools/rig.py /path/to/inputs
 godot --headless --script "$PWD/../tools/bake.gd"
 ```
 
-Move the generated intermediate `rig.json` out of the project before export. The scripts isolate the body, triangulate, straighten the limbs, reshape clothing, remap weights to eleven joints and store rest coordinates for the wardrobe shader. This mesh is used by residents only. See the [CC0 dedication](https://creativecommons.org/publicdomain/zero/1.0/).
+Move the generated intermediate `rig.json` out of the project before export. The scripts isolate the body, triangulate, straighten the limbs, reshape clothing, remap weights to fifty joints and store rest coordinates for the wardrobe shader. This mesh is used by residents only. See the [CC0 dedication](https://creativecommons.org/publicdomain/zero/1.0/).
 
 ## Swamp assignment
 

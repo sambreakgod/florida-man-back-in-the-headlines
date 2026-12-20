@@ -118,6 +118,8 @@ func _physics_process(dt):
 			dodging = 0.26
 			stamina -= 22
 			var burst = (dir.normalized() if move.length() > 0 else -facing) * 8
+			skin.dodge_side = burst.normalized().dot(skin.basis.x)
+			skin.play("dodge", dodging)
 			velocity.x = burst.x
 			velocity.z = burst.z
 		handle_actions()
@@ -158,7 +160,6 @@ func _physics_process(dt):
 		game.respawn()
 	if carried:
 		facing = -pivot.basis.z
-		carried.follow(position + Vector3.UP * (0.91 if crouched else 1.2) + facing * 1.05, dt)
 	skin.rotation.y = lerp_angle(skin.rotation.y, atan2(-facing.x, -facing.z), 1 - exp(-18 * dt))
 	skin.idle.advance(
 		dt,
@@ -178,9 +179,18 @@ func _physics_process(dt):
 			and not Input.is_action_just_pressed("use")
 		)
 	)
+	skin.one_hand = carried != null and carried.kind == "bottle"
+	skin.burden = minf(carried.mass / 16., 1.) if carried else 0.
 	skin.animate(
 		dt, Vector2(velocity.x, velocity.z).length(), not is_on_floor(), crouched, carried != null
 	)
+	if carried:
+		var target_point = position + Vector3.UP * (.91 if crouched else 1.2) + facing * 1.05
+		if skin.one_hand:
+			target_point = skin.bottle_socket()
+		carried.follow(target_point, dt)
+	if skin.footfall and not vehicle:
+		game.audio.cue("step")
 	if windup > 0:
 		windup -= dt
 		if windup <= 0:

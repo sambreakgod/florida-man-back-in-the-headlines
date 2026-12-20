@@ -1,4 +1,4 @@
-"""Bake the CC0 MakeHuman base into a clothed, reduced 11-joint mesh.
+"""Bake the CC0 MakeHuman base into a clothed, reduced 50-joint mesh.
 Inputs in argv[1] are base.obj, default.mhskel and default_weights.mhw.
 Run from pc with numpy installed, then run bake.gd with Godot 4.3."""
 import json
@@ -84,6 +84,26 @@ for f in tri:
     if y>1.49 and (z>.004 or y>1.733 or (abs(x)>.07 and y>1.64)):
         mat = 'hair'
     groups.setdefault(mat,[]).extend(f.tolist())
+# Pose corrections above use the original eleven motion groups. Restore the
+# source detail after straightening so the hand, shoe and face stay intact.
+def detail(name):
+    side = int(name.endswith(".L"))
+    if name.startswith("finger"):
+        digit, joint = map(int, name[6:-2].split("-"))
+        return 20 + side*15 + (digit-1)*3 + joint-1
+    for prefix, base in [("foot", 11), ("wrist", 13), ("metacarpal", 13),
+                         ("orbicularis03", 15), ("toe", 18)]:
+        if name.startswith(prefix):
+            return base + side
+    if name in ["jaw", "oris01", "oris07.L", "oris07.R"]:
+        return 17
+    return channel(name)
+
+w = np.zeros((len(v), 50))
+for name, pairs in weights.items():
+    target = detail(name)
+    for index, weight in pairs:
+        w[index, target] += weight
 joints = w.argsort(axis=1)[:,-4:]
 values = np.take_along_axis(w,joints,axis=1)
 values /= np.maximum(values.sum(1)[:,None],1e-6)

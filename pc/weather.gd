@@ -45,6 +45,7 @@ func advance(dt):
 	var p = game.player.position
 	rain.position = p + Vector3(-1, 9, 0)
 	wetness = move_toward(wetness, 1.0 if storm else 0.0, dt * .24)
+	game.park.plants.wind(game.clock, wetness)
 	game.park.lane.set_shader_parameter("wetness", wetness)
 	game.park.road.set_shader_parameter("wetness", wetness)
 	game.park.sky_mat.set_shader_parameter("overcast", wetness)

@@ -7,6 +7,9 @@ const BASE_KG = [0.6, 1.8, 4.5]
 enum { AIM, FLIGHT, WAIT, BITE, REEL, LOST, LANDED }
 var state = AIM
 var elapsed = 0.0
+var rod_load = 0.
+var rod_rate = 0.
+var ripple_time = 0.
 var power = 0.0
 var bite_time = 0.0
 var zone = 0
@@ -73,6 +76,17 @@ func _physics_process(dt):
 
 func advance(dt, pressed, held):
 	elapsed += dt
+	ripple_time += dt
+	var pull = 0.
+	if state == REEL:
+		pull = tension * (1. + .14 * sin(elapsed * 11))
+	elif state == BITE:
+		pull = .43 + .21 * sin(elapsed * 18.)
+	elif state == FLIGHT:
+		pull = -.72 * sin(elapsed * TAU / .55)
+	var step = minf(dt, .033)
+	rod_rate += (144. * (pull - rod_load) - 14. * rod_rate) * step
+	rod_load += rod_rate * step
 	match state:
 		AIM:
 			power = pingpong(elapsed * .62, 1.0)
@@ -146,16 +160,20 @@ func _draw():
 	var cream = ui.CREAM
 	var ink = ui.INK
 	draw_rect(Rect2(0, 510, 1280, 210), Color("0b2224f5"))
-	var tip = Vector2(910, 191 + sin(elapsed * 3) * 3)
-	if state == REEL:
-		tip.y += 74 * tension
+	var handle = Vector2(1190, 520)
+	var tip = Vector2(910. - 77. * rod_load, 191. + 98. * rod_load + sin(ripple_time * 3.) * 3.)
 	if state == FLIGHT:
 		tip.x += 105 * sin(elapsed / .55 * PI)
-	var handle = Vector2(1190, 520)
-	draw_line(handle, tip, Color("201e18"), 10, true)
-	draw_line(handle, tip, Color("99744b"), 4, true)
-	for n in 5:
-		draw_circle(tip.lerp(handle, n * .2), 6, cream)
+	var bend = Vector2(1065 + 87 * rod_load, 305 - 44 * rod_load)
+	var previous = handle
+	for n in range(1, 21):
+		var f = n / 20.
+		var point = handle.bezier_interpolate(Vector2(1141, 421), bend, tip, f)
+		draw_line(previous, point, Color("201e18"), 13. - 9. * f, true)
+		draw_line(previous, point, Color("99744b"), 6. - 4. * f, true)
+		if n % 4 == 0:
+			draw_arc(point, 6. - 2. * f, 0, TAU, 12, cream, 2., true)
+		previous = point
 	var bob = Vector2(635 + sin(elapsed * 2) * 9, 402 - power * 132 + sin(elapsed * 5) * 3)
 	if state == FLIGHT:
 		bob = (tip + Vector2(0, 93)).lerp(bob, elapsed / .55)
@@ -172,7 +190,14 @@ func _draw():
 			draw_set_transform(bob, 0, Vector2(1, .26))
 			draw_arc(Vector2.ZERO, 16 + f * 60, 0, TAU, 48, Color(cream, 1 - f), 3, true)
 			draw_set_transform(Vector2.ZERO)
-	draw_line(tip, bob, Color(cream, .85), 1.5, true)
+	var slack = 1. - clampf(rod_load * 1.6, 0., 1.)
+	var line = PackedVector2Array([tip])
+	for n in range(1, 17):
+		var f = n / 16.
+		line.append(
+			tip.lerp(bob, f) + Vector2(sin(f * PI) * slack * 6., f * (1. - f) * slack * 105.)
+		)
+	draw_polyline(line, Color(cream, .85), 1.5, true)
 	draw_circle(bob, 10, cream)
 	draw_circle(bob - Vector2(0, 6), 9, Color("bd492d"))
 	if state == REEL or state == BITE:

@@ -5,7 +5,6 @@ var clips = {}
 var channels = []
 var channel = 0
 var engine
-var steps = 0.0
 var random = RandomNumberGenerator.new()
 var volume = 1.0
 
@@ -92,8 +91,3 @@ func update(player, dt):
 		return
 	if engine.playing:
 		engine.stop()
-	if player.is_on_floor():
-		steps += Vector2(player.velocity.x, player.velocity.z).length() * dt
-		if steps > 1.34:
-			steps = 0
-			cue("step")

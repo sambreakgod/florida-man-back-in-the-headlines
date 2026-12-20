@@ -11,16 +11,24 @@ static func batch(park):
 		if not node.mesh is BoxMesh and not node.mesh is QuadMesh:
 			continue
 		var mat = node.mesh.material
-		if not mat is StandardMaterial3D or mat.billboard_mode != BaseMaterial3D.BILLBOARD_DISABLED:
+		# Tufts share the wind material and keep per-instance transforms.
+		var tuft = node.mesh == park.plants.cards.tuft
+		if (
+			not tuft
+			and (
+				not mat is StandardMaterial3D
+				or mat.billboard_mode != BaseMaterial3D.BILLBOARD_DISABLED
+			)
+		):
 			continue
 		var cell = (node.position / 22.).floor()
 		var id = [
 			cell,
-			mat.albedo_texture,
+			mat if tuft else mat.albedo_texture,
 			node.cast_shadow,
 			node.mesh.get_class(),
 			node.visibility_range_end,
-			mat.metallic
+			0. if tuft else mat.metallic
 		]
 		if not groups.has(id):
 			groups[id] = []
@@ -35,17 +43,22 @@ static func batch(park):
 		group.visibility_range_end_margin = first.visibility_range_end_margin
 		var data = MultiMesh.new()
 		data.transform_format = MultiMesh.TRANSFORM_3D
-		data.use_colors = true
-		data.mesh = first.mesh.duplicate()
-		var mat = first.mesh.material.duplicate()
-		mat.albedo_color = Color.WHITE
-		mat.vertex_color_use_as_albedo = true
-		data.mesh.material = mat
+		var tuft = first.mesh == park.plants.cards.tuft
+		data.use_colors = not tuft
+		if tuft:
+			data.mesh = first.mesh
+		else:
+			data.mesh = first.mesh.duplicate()
+			var mat = first.mesh.material.duplicate()
+			mat.albedo_color = Color.WHITE
+			mat.vertex_color_use_as_albedo = true
+			data.mesh.material = mat
 		data.instance_count = items.size()
 		for i in items.size():
 			var piece = items[i]
 			data.set_instance_transform(i, piece.transform)
-			data.set_instance_color(i, piece.mesh.material.albedo_color)
+			if not tuft:
+				data.set_instance_color(i, piece.mesh.material.albedo_color)
 		group.multimesh = data
 		park.add_child(group)
 		for piece in items:

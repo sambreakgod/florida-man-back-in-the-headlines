@@ -9,6 +9,9 @@ var driver
 var speed = 0.0
 var damage = 0
 var wheels = []
+var chassis = Node3D.new()
+var suspension = preload("res://suspension.gd").new()
+var wheel_column
 var air = 0.0
 
 
@@ -26,6 +29,7 @@ func _ready():
 	add_child(lights)
 	if model == "mower":
 		build_mower()
+		group_visuals()
 		return
 	Art.box(self, Vector3(0, 0.76, 0), Vector3(2, 1.4, 4.6))
 	hood = Art.piece(
@@ -104,6 +108,17 @@ func _ready():
 	if plate is Label3D:
 		plate.modulate = Color("223b36")
 		plate.outline_size = 0
+	group_visuals()
+
+
+func group_visuals():
+	# Collision stays on the rigid root. Pitch and roll pivot near axle height.
+	add_child(chassis)
+	chassis.position.y = .49
+	for child in get_children():
+		if child != chassis and not child is CollisionShape3D and child not in wheels:
+			child.reparent(chassis, false)
+			child.position.y -= .49
 
 
 func panel(x, y, z, w, h, d, tint):
@@ -159,6 +174,9 @@ func _physics_process(dt):
 			1.7 if driver and Input.is_action_pressed("jump") else (.38 if lights.visible else .01)
 		)
 	if not driver:
+		if suspension.moving():
+			turn = move_toward(turn, 0., dt * 5)
+			suspension.animate(self, dt)
 		return
 	var throttle = Input.get_axis("back", "forward")
 	var steering = Input.get_axis("right", "left")
@@ -179,19 +197,14 @@ func _physics_process(dt):
 		dt * (17 if brake or throttle * speed < 0 else (6 if throttle else 3))
 	)
 	hood.rotation.z = damage * .0012
-	hood.position.y = .73 - damage * .0016
+	hood.position.y = .24 - damage * .0016
 	velocity = (
 		velocity.lerp(-basis.z * speed, 1 - exp(-dt * (8 if game.weather.storm else 24)))
 		if abs(speed) > 1
 		else -basis.z * speed
 	)
-	for w in wheels:
-		w.rotate_x(-speed * dt / 0.42)
 	if abs(speed) > 1:
 		driver.yaw = lerp_angle(driver.yaw, rotation.y, dt * 2)
-	if model == "mower":
-		driver.skin.rotation.y = rotation.y
-		driver.skin.position = basis.z * .46
 	var start_z = position.z
 	var hit = move_and_collide(velocity * dt)
 	if start_z < 37.8 and position.z >= 37.8 and abs(position.x + 13) < 1.45 and velocity.z > 5:
@@ -203,7 +216,11 @@ func _physics_process(dt):
 		if air == 0:
 			if position.distance_to(game.press.wildlife.animals.gator.global_position) < 1.85:
 				game.crazy.add("gator")
+			suspension.impulse.y -= 1.9
 			game.audio.cue("splash")
+	if hit:
+		suspension.impulse.x -= clampf(speed, -16, 16) * .086
+	suspension.animate(self, dt)
 	if hit:
 		var body = hit.get_collider()
 		if body.has_meta("fence") and abs(speed) > 3:
@@ -236,10 +253,11 @@ func build_mower():
 	steering.mesh.rings = 32
 	steering.mesh.ring_segments = 8
 	steering.mesh.material = Art.material("242929")
-	add_child(steering)
-	steering.position = Vector3(0, 1.23, -.284)
-	steering.rotation.x = .73
-	panel(0, 1.23, -.284, .421, .033, .033, "343d42")
+	wheel_column = Art.joint(self, Vector3(0, 1.23, -.284))
+	wheel_column.rotation.x = .73
+	wheel_column.add_child(steering)
+	Art.piece(wheel_column, Vector3.ZERO, Vector3(.421, .033, .033), "343d42")
+	Art.piece(wheel_column, Vector3(0, 0, .106), Vector3(.034, .033, .203), "343d42")
 	Art.piece(self, Vector3(0, 1.075, -.38), Vector3(.05, .42, .05), "343d42", "tube").rotation.x = .58
 	var rng = RandomNumberGenerator.new()
 	rng.seed = 19
@@ -269,5 +287,14 @@ func build_mower():
 		for end in [-1, 1]:
 			var w = Art.joint(self, Vector3(side * .54, .31, end * .61))
 			wheels.append(w)
+			for k in 5:
+				var a = TAU * k / 5
+				Art.piece(
+					w,
+					Vector3(side * .154, .12 * sin(a), .12 * cos(a)),
+					Vector3(.035, .04, .04),
+					"423929",
+					"egg"
+				)
 			Art.piece(w, Vector3.ZERO, Vector3(.62, .26, .62), "211f21", "tube").rotation.z = PI / 2
 			Art.piece(w, Vector3(side * .14, 0, 0), Vector3(.04, .36, .36), "b88739", "egg")

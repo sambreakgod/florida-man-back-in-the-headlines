@@ -9,6 +9,12 @@ const TIPS = {
 }
 var animals = {}
 var tail = []
+var snout
+var paddles = []
+var wings = []
+var claw_roots = []
+var bird_head
+var splash
 var jaw
 var neck
 var turtle_head
@@ -101,6 +107,7 @@ func alligator():
 		part(joint, Vector3(0, 0, .11), Vector3(.46 - i * .052, .37 - i * .041, .46), hide)
 		part(joint, Vector3(0, .19 - i * .021, .1), Vector3(.09, .14, .14), "303c29", "cone")
 	var head = Art.joint(body, Vector3(0, .02, -.83))
+	snout = head
 	part(head, Vector3(0, .015, -.18), Vector3(.61, .39, .78), hide)
 	part(head, Vector3(0, .02, -.61), Vector3(.45, .185, 1.04), "525c40")
 	jaw = Art.joint(head, Vector3(0, -.064, -.18))
@@ -108,7 +115,13 @@ func alligator():
 	for s in [-1, 1]:
 		for z in [-.47, .55]:
 			part(body, Vector3(.36 * s, -.1, z), Vector3(.38, .17, .23), hide)
-			part(body, Vector3(.52 * s, -.16, z + .13), Vector3(.17, .16, .46), hide)
+			var leg = Art.joint(body, Vector3(.49 * s, -.14, z))
+			paddles.append(leg)
+			part(leg, Vector3(.04 * s, -.03, .13), Vector3(.17, .16, .46), hide)
+			for toe in 3:
+				part(leg, Vector3(.035 * s + .051 * (toe - 1), -.086, .345), Vector3(.048, .05, .21), hide).rotation.y = (
+					.19 * (toe - 1)
+				)
 		part(head, Vector3(.19 * s, .159, -.34), Vector3(.165, .16, .205), hide)
 		part(head, Vector3(.22 * s, .174, -.396), Vector3(.092, .084, .083), "d1a53c")
 		part(head, Vector3(.244 * s, .18, -.425), Vector3(.018, .061, .025), "161816")
@@ -125,18 +138,34 @@ func heron():
 	bird.rotation.y = -1.1
 	for s in [-1, 1]:
 		part(bird, Vector3(.077 * s, -.41, 0), Vector3(.029, .85, .029), "7b7248", "tube")
-		part(bird, Vector3(.145 * s, .03, .055), Vector3(.13, .316, .65), "475663").rotation.x = -.24
+		var shoulder = Art.joint(bird, Vector3(.124 * s, .107, -.142))
+		var wing = Art.joint(shoulder, Vector3(.014 * s, -.063, .27))
+		wings.append([shoulder, wing])
+		part(shoulder, Vector3(.026 * s, -.056, .124), Vector3(.149, .278, .45), "586d7a")
+		for j in 7:
+			var feather = part(
+				wing,
+				Vector3(.026 * s, -.045 + j * .026, .124),
+				Vector3(.046, .082, .37 + j * .025),
+				"354552" if j < 4 else "495c68"
+			)
+			feather.rotation.x = .44 - .08 * j
+	splash = MeshInstance3D.new()
+	splash.mesh = rings[0].mesh
+	splash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(splash)
 	part(bird, Vector3.ZERO, Vector3(.35, .42, .73), "728693")
 	neck = Art.joint(bird, Vector3(0, .06, -.21))
 	part(neck, Vector3(0, .22, 0), Vector3(.129, .59, .16), "c9c5b3").rotation.x = .38
 	part(neck, Vector3(0, .54, .026), Vector3(.115, .42, .12), "c7c9bc").rotation.x = -.41
-	part(neck, Vector3(0, .73, -.071), Vector3(.16, .157, .31), "e4dfcb")
-	part(neck, Vector3(0, .733, -.34), Vector3(.086, .39, .076), "da9d44", "cone").rotation.x = (
+	bird_head = Art.joint(neck, Vector3(0, .73, -.071))
+	part(bird_head, Vector3.ZERO, Vector3(.16, .157, .31), "e4dfcb")
+	part(bird_head, Vector3(0, .003, -.269), Vector3(.086, .39, .076), "da9d44", "cone").rotation.x = (
 		-PI / 2
 	)
 	for s in [-1, 1]:
-		part(neck, Vector3(.067 * s, .76, -.015), Vector3(.04, .052, .32), "243340")
-		part(neck, Vector3(.078 * s, .749, -.137), Vector3(.035, .041, .043), "e1ad36")
+		part(bird_head, Vector3(.067 * s, .03, .056), Vector3(.04, .052, .32), "243340")
+		part(bird_head, Vector3(.078 * s, .019, -.066), Vector3(.035, .041, .043), "e1ad36")
 
 
 func turtle():
@@ -155,7 +184,16 @@ func turtle():
 			)
 	for s in [-1, 1]:
 		for z in [-.18, .17]:
-			part(slider, Vector3(.25 * s, -.045, z), Vector3(.21, .09, .12), "555e33")
+			var foot = Art.joint(slider, Vector3(.194 * s, -.045, z))
+			claw_roots.append(foot)
+			part(foot, Vector3(.056 * s, 0, 0), Vector3(.21, .09, .12), "555e33")
+			for toe in 3:
+				part(
+					foot,
+					Vector3(.147 * s, -.026, .028 * (toe - 1)),
+					Vector3(.084, .018, .023),
+					"b29b62"
+				)
 	turtle_head = Art.joint(slider, Vector3(0, .03, -.27))
 	part(turtle_head, Vector3(0, .056, -.108), Vector3(.161, .17, .338), "657441")
 	for s in [-1, 1]:
@@ -175,12 +213,48 @@ func update_poses():
 	g.rotation.y = atan2(-2.35 * cos(t), .87 * sin(t))
 	for i in tail.size():
 		tail[i].rotation.y = .17 * sin(age * 3 - i * .66) - .08 * sin(t)
-	jaw.rotation.x = -.32 * pow(maxf(0, sin(age * 1.36)), 6)
-	neck.rotation.x = -.86 * pow(maxf(0, sin(age * .96)), 5) + .065 * sin(age * 3)
-	turtle_head.rotation.x = .12 + .32 * sin(age * 1.73)
+	var snap = pow(maxf(0, sin(age * 1.36)), 6)
+	jaw.rotation.x = -.38 * snap
+	snout.rotation = Vector3(.14 * snap, .126 * sin(age * 1.92), .048 * sin(age * 2.14))
+	for i in paddles.size():
+		var stroke = age * 3 + i * PI / 2
+		paddles[i].rotation = Vector3(.17 + .29 * sin(stroke), .46 * cos(stroke), 0.)
+	hunt()
+	var hide = smoothstep(.08, .82, sin(age * .83))
+	turtle_head.rotation = Vector3(
+		.12 + .24 * sin(age * 1.73), .46 * sin(age * .9) * (1. - hide), 0
+	)
+	turtle_head.position.z = -.27 + .26 * hide
+	for i in claw_roots.size():
+		var side = -1 if i < 2 else 1
+		claw_roots[i].position.x = side * (.194 - .155 * hide)
+		claw_roots[i].rotation.y = side * (.36 * sin(age * 2.1 + i) + hide * .77)
 	for i in rings.size():
 		var ring = rings[i]
 		var fraction = fmod(age * .46 + i * .25, 1)
 		ring.position = g.position + g.basis.z * (.19 + fraction * 1.2)
 		ring.position.y = .081
 		ring.scale = Vector3(.44 + fraction, .029 * (1.02 - fraction), .55 + fraction)
+
+
+func hunt():
+	# Stalk, dart under the surface, recover and fan the primaries.
+	var t = fmod(age, 8.)
+	var strike = smoothstep(2.1, 2.48, t) * (1. - smoothstep(2.61, 3.49, t))
+	var poise = smoothstep(.62, 2., t) * (1. - smoothstep(2., 2.38, t))
+	neck.rotation.x = -.24 * poise - 2.26 * strike + .054 * sin(age * 2.89)
+	bird_head.rotation.y = .52 * sin(age * 1.74) * (1. - strike)
+	bird_head.rotation.x = -.47 * poise + .81 * strike
+	var spread = smoothstep(2.36, 2.81, t) * (1. - smoothstep(3.28, 4.46, t))
+	for i in 2:
+		var side = 2 * i - 1
+		var flap = sin(age * 12 + i * .23)
+		wings[i][0].rotation.y = side * (.05 + spread * 1.16)
+		wings[i][0].rotation.z = side * spread * (.45 + .53 * flap)
+		wings[i][1].rotation.y = side * spread * (.44 + .16 * flap)
+		wings[i][1].rotation.x = -.14 + spread * .26 * sin(age * 12 - .79)
+	var wave = clampf((t - 2.39) / 1.34, 0., 1.)
+	splash.visible = wave > 0 and wave < 1
+	splash.position = animals.heron.position - animals.heron.basis.z * .58
+	splash.position.y = .081
+	splash.scale = Vector3(.09 + .69 * wave, .024 * (1.01 - wave), .085 + .65 * wave)

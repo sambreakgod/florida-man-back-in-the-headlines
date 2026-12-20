@@ -11,6 +11,8 @@ const TYPES = {
 }
 var kind
 var game
+var hinge
+var spring_speed = 0.
 var last_throw = -10000
 
 
@@ -28,9 +30,14 @@ func _ready():
 	match kind:
 		"flamingo":
 			part(0, 0.11, 0, 0.33, 0.28, 0.57, "d46576", "egg")
+			hinge = Art.joint(self, Vector3(0, .13, -.19))
 			part(0, 0.28, -0.21, 0.09, 0.38, 0.1, "dc7686", "tube")
 			part(0, 0.45, -0.23, 0.15, 0.13, 0.18, "ec8b96", "egg")
 			part(0, 0.43, -0.34, 0.08, 0.064, 0.11, "252121")
+			for node in get_children():
+				if node is MeshInstance3D and node.position.y > .2:
+					node.reparent(hinge, false)
+					node.position -= hinge.position
 			for x in [-0.07, 0.07]:
 				part(x, -0.25, 0, 0.026, 0.53, 0.026, "413e39")
 		"tyre":
@@ -55,7 +62,9 @@ func _ready():
 			part(0, 0, 0, 0.13, 0.588, 0.656, "c4a06e")
 		"bin":
 			Art.piece(self, Vector3.ZERO, size, "365249", "tube")
-			part(0, 0.48, 0, 0.83, 0.1, 0.83, "253a31", "tube")
+			hinge = Art.joint(self, Vector3(0, .48, .36))
+			Art.piece(hinge, Vector3(0, 0, -.36), Vector3(.83, .1, .83), "253a31", "tube")
+			Art.piece(hinge, Vector3(0, .077, -.36), Vector3(.21, .063, .05), "283330")
 		"cone":
 			Art.piece(self, Vector3.ZERO, size, "ce5a21", "cone")
 			part(0, 0, 0, 0.27, 0.12, 0.27, "e7e2ce", "tube")
@@ -63,6 +72,21 @@ func _ready():
 		"bottle":
 			part(0, -0.05, 0, 0.13, 0.25, 0.13, "34532b", "tube")
 			part(0, 0.12, 0, 0.06, 0.11, 0.06, "34532b", "tube")
+
+	set_physics_process(hinge != null)
+
+
+func _physics_process(dt):
+	# Decorative joints follow the rigid body without changing its collision box.
+	var bin = kind == "bin"
+	var direction = basis.inverse() * linear_velocity
+	var target = maxf(0., -basis.y.y) * 1.37 if bin else clampf(-direction.z * .026, -.34, .34)
+	spring_speed += ((target - hinge.rotation.x) * (74. if bin else 166.) - spring_speed * 7.) * dt
+	hinge.rotation.x = clampf(
+		hinge.rotation.x + spring_speed * dt, -.001 if bin else -.49, 1.7 if bin else .49
+	)
+	if bin and hinge.rotation.x <= 0 and spring_speed < 0:
+		spring_speed *= -.27
 
 
 func part(x, y, z, w, h, d, tint, shape = "box"):
@@ -102,6 +126,9 @@ func release(dir):
 
 
 func impact(body):
+	if hinge:
+		spring_speed += minf(7, linear_velocity.length() + angular_velocity.length() * .48)
+
 	if Time.get_ticks_msec() - last_throw < 2300 and body.has_method("react"):
 		last_throw = -10000
 		game.impact.call_deferred(body, self)

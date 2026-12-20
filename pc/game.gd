@@ -234,7 +234,7 @@ func on_gesture(index):
 			continue
 		actor.state = "talk"
 		actor.timer = 2.4
-		actor.skin.play("hit" if index == 2 else "stretch", .65)
+		actor.skin.play("disgust", 1.4)
 		if distance < closest:
 			witness = actor
 			closest = distance

@@ -1,5 +1,12 @@
 extends Control
 
+var time = 0.
+
+
+func _process(dt):
+	time += dt
+	queue_redraw()
+
 
 func _draw():
 	for i in 72:
@@ -28,6 +35,7 @@ func _draw():
 		for i in 14:
 			var v = Vector2.RIGHT.rotated(i * TAU / 14)
 			var tip = base + v * rng.randf_range(115, 238) + Vector2.DOWN * 86
+			tip += Vector2(6., 4.) * sin(.94 * time + base.x * .05 + i * .49)
 			draw_colored_polygon(
 				PackedVector2Array(
 					[

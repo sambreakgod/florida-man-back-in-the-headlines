@@ -8,6 +8,7 @@ var skin
 var state = "idle"
 var timer = 1.0
 var cooldown = 0.0
+var windup = 0.0
 var repath = 0.0
 var goal = Vector3.ZERO
 var path = PackedVector2Array()
@@ -119,6 +120,7 @@ func _physics_process(dt):
 	repath -= dt
 	stun -= dt
 	if stun > 0:
+		windup = 0.
 		velocity = velocity.move_toward(Vector3.ZERO, dt * 14)
 		move_and_slide()
 		skin.animate(dt, 0)
@@ -148,6 +150,8 @@ func _physics_process(dt):
 				goal = home
 				timer = 7
 		repath = 0
+	if state != "fight":
+		windup = 0.
 	if state == "report":
 		goal = position
 		if timer < 7 and not reported:
@@ -159,9 +163,13 @@ func _physics_process(dt):
 		if dist < 1.65 and cooldown <= 0 and game.clear_line(position, goal):
 			cooldown = 1.45
 			skin.play("punch", 0.5)
-			player.hurt(
-				14, (player.position - position).normalized() * (8 if player.health < 50 else 5)
-			)
+			windup = .14
+		if windup > 0:
+			windup -= dt
+			if windup <= 0 and dist < 1.65 and game.clear_line(position, goal):
+				player.hurt(
+					14, (player.position - position).normalized() * (8 if player.health < 50 else 5)
+				)
 	elif state == "flee":
 		speed = 4.6
 		goal = position + (position - player.position).normalized() * 5
@@ -190,7 +198,5 @@ func _physics_process(dt):
 		rotation.y = lerp_angle(rotation.y, atan2(-heading.x, -heading.z), min(1, dt * 9))
 	if state == "idle":
 		rotation.y += sin(game.clock + get_index()) * dt * 0.35
-		if timer < 0.8 and cooldown <= 0:
-			skin.play("stretch", 0.8)
-			cooldown = 4
-	skin.animate(dt, get_real_velocity().length())
+	var travel = get_real_velocity()
+	skin.animate(dt, Vector2(travel.x, travel.z).length() / skin.scale.y)

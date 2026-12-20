@@ -72,7 +72,7 @@ func _ready():
 		p.skin.skeleton.get_child(0).mesh.surface_get_array_index_len(0) < 120000,
 		"optimized player geometry"
 	)
-	check(game.residents[0].skin.rig.get_bone_count() == 11, "resident rig unchanged")
+	check(game.residents[0].skin.rig.get_bone_count() == 50, "resident detail rig")
 	var clip = p.skin.run
 	var root_track = p.skin.root_track
 	var last = clip.track_get_key_count(root_track) - 1
@@ -149,6 +149,10 @@ func _ready():
 	check(p.vehicle == game.truck, "enter truck")
 	await tap("forward", 55)
 	check(game.truck.position.x > 7, "drive")
+	check(
+		game.truck.chassis.rotation.x > 0 and not is_zero_approx(game.truck.suspension.spin),
+		"acceleration lifts nose and rotates wheels"
+	)
 	await tap("jump", 35)
 	await tap("use")
 	check(not p.vehicle, "brake and exit")
@@ -247,6 +251,7 @@ func _ready():
 	game.player.vehicle.exit(true)
 	await ticks(70)
 	test_idles()
+	test_motion()
 	await dispose_game()
 	await ticks(8)
 	print(failed, " failed")
@@ -324,6 +329,10 @@ func phase_three():
 	p.pivot.rotation.y = PI
 	s.bottle.position = Vector3(-20, 1.2, 31)
 	await ticks(25)
+	check(
+		p.skin.one_hand and p.skin.bottle_socket().distance_to(s.bottle.global_position) < .2,
+		"bottle follows hand"
+	)
 	await tap("toss")
 	await ticks(105)
 	check("deposit" in game.articles, "swamp delivery")
@@ -340,6 +349,10 @@ func phase_three():
 	game.weather.hour = 13.5
 	await ticks(5)
 	await tap("jump")
+	check(
+		game.park.plants.flag.material.get_shader_parameter("wind").y > 0,
+		"storm reaches cloth shader"
+	)
 	check(game.weather.rain.emitting and "storm" in game.articles, "storm jump")
 	game.ui.resume()
 	game.weather.hour = 22.5
@@ -512,6 +525,7 @@ func phase_five():
 	check(f.camera.current and get_tree().paused, "pier camera and paused park")
 	await snap("casting")
 	await tap("jump")
+	check(absf(f.rod_rate) > .001, "rod bends on cast")
 	check(f.state == f.FLIGHT, "cast with jump action")
 	await ticks(36)
 	await tap("jump")
@@ -639,12 +653,15 @@ func free_roam():
 func dispose_game():
 	# The dummy audio mixer runs on wall time even under --fixed-fps.
 	game.set_physics_process(false)
-	game.audio.engine.stop()
-	for channel in game.audio.channels:
+	game.player.set_physics_process(false)
+	for channel in game.audio.channels + [game.audio.engine]:
 		channel.stop()
-	if DisplayServer.get_name() == "headless" or "Dummy" in OS.get_cmdline_args():
-		OS.delay_msec(100)
-	await ticks(3)
+		channel.stream = null
+	# The mixer retires stopped playback on subsequent main-loop updates.
+	# Let both clocks advance before unloading the WAV resources.
+	for i in 8:
+		OS.delay_msec(32)
+		await ticks(1)
 	game.queue_free()
 
 
@@ -722,3 +739,70 @@ func test_idles():
 	check(near.state == "fight", "gesture leaves combat intact")
 	idle.advance(4, true)
 	check(not idle.active and idle.delay >= 5, "gesture returns to rest")
+
+
+func test_motion():
+	var actor = game.residents[0]
+	var body = actor.skin
+	var rig = body.rig
+	var mesh = rig.get_node("Body")
+	check(mesh.skin.get_bind_count() == 50, "resident skin binds detail joints")
+	actor.timer = 5
+	actor.stun = 0
+	actor.state = "report"
+	body.remaining = 0
+	for i in 40:
+		body.animate(1. / 60, 0.)
+	rig.force_update_all_bone_transforms()
+	var wrist = rig.get_bone_global_pose(13).origin
+	check(body.performance.phone.visible and wrist.y > 1.45, "caller raises phone to ear")
+	check(
+		(
+			absf(rig.get_bone_pose_rotation(24).z) > .1
+			and absf(rig.get_bone_pose_rotation(17).x) > .003
+		),
+		"gripping fingers and speech"
+	)
+	actor.state = "walk"
+	var contacts = 0
+	for i in 60:
+		body.animate(1. / 60, 1.3)
+		if body.footfall:
+			contacts += 1
+	check(contacts == 2 and not body.performance.phone.visible, "two footfalls and phone holstered")
+	body.animate(1. / 60, 1.3, true)
+	check(not body.footfall and body.gait.flight > 0, "no airborne step")
+	var wildlife = game.press.wildlife
+	wildlife.age = 2.58
+	wildlife.update_poses()
+	check(wildlife.neck.rotation.x < -2. and wildlife.splash.visible, "heron strikes water")
+	wildlife.age = 3.
+	wildlife.update_poses()
+	check(absf(wildlife.wings[0][0].rotation.y) > .8, "heron opens wings")
+	wildlife.age = 1.7
+	wildlife.update_poses()
+	check(
+		wildlife.turtle_head.position.z > -.1 and wildlife.claw_roots[0].position.x > -.1,
+		"slider pulls in head and legs"
+	)
+	var car = game.fleet[3]
+	car.turn = .85
+	car.speed = 8.
+	var start = car.global_transform
+	car.suspension.animate(car, .1)
+	check(
+		absf(car.wheels[0].basis.x.z) > .3 and absf(car.wheels[1].basis.x.z) < .001,
+		"steering only on front axle"
+	)
+	check(
+		car.chassis.rotation.z < 0. and car.global_transform == start,
+		"body leans independently of physics root"
+	)
+	car.turn = 0
+	car.speed = 0
+	for i in 120:
+		car.suspension.animate(car, 1. / 60)
+	check(not car.suspension.moving(), "suspension settles")
+	game.bird.spring_speed = 2.
+	game.bird._physics_process(1. / 60)
+	check(absf(game.bird.hinge.rotation.x) > .01, "flamingo neck flex")

@@ -295,19 +295,7 @@ func trailer(x, z):
 	if x % 2 == 0:
 		var flag = p + Vector3(4.5, 3.9, 2)
 		surface(flag - Vector3.UP * 0.48, Vector3(0.05, 1.8, 0.05), "777672")
-		for i in 13:
-			surface(
-				flag + Vector3(0.66, 0.34 - i * 0.055, 0),
-				Vector3(1.32, 0.056, 0.02),
-				"a03731" if i % 2 == 0 else "eee6cf"
-			)
-		surface(flag + Vector3(0.28, 0.18, 0), Vector3(0.56, 0.39, 0.04), "293859")
-		for j in 12:
-			surface(
-				flag + Vector3(0.08 + 0.13 * (j % 4), 0.3 - 0.12 * (j / 4), 0),
-				Vector3(0.04, 0.04, 0.06),
-				"ffffff"
-			)
+		plants.place(self, plants.flag, flag + Vector3.RIGHT * .66, Vector3.ONE, true)
 
 
 func storefront(x, z, title):
@@ -373,6 +361,7 @@ func streetscape():
 	blade.size = Vector3(.047, 1, .022)
 	var leaf = ShaderMaterial.new()
 	leaf.shader = preload("res://sawgrass.gdshader")
+	plants.breeze.append(leaf)
 	blade.material = leaf
 	batch.mesh = blade
 	batch.instance_count = 7200

@@ -3,6 +3,7 @@ uniform vec4 flesh : source_color;
 uniform vec4 cotton : source_color;
 uniform bool sleeve;
 uniform bool deputy;
+uniform bool stubble;
 uniform sampler2D fabric : repeat_enable;
 void fragment(){
  float x=abs(UV.x);
@@ -15,6 +16,15 @@ void fragment(){
   float tattoo=abs(length(vec2((x-.221)*1.8,y-1.33))-.029);
   if(tattoo<.005 || (abs(x-.221)<.003 && abs(y-1.33)<.044)) base*=vec3(.17,.24,.26);
   if(abs(y-1.27)<.016 || abs(y-1.24)<.004) base*=vec3(.19,.34,.39);
+ }else if(y>1.51){
+  float grain=texture(fabric,UV*7.).r;
+  float socket=length((vec2(x,y)-vec2(.034,1.658))*vec2(1.,1.5));
+  base*=.62+.38*smoothstep(.011,.042,socket);
+  float mouth=length((vec2(x,y)-vec2(0.,1.584-.004*cos(x*105.)))*vec2(1.,3.4));
+  base*=mix(vec3(.66,.33,.28),vec3(1.),smoothstep(.012,.029,mouth));
+  float beard=1.-smoothstep(1.57,1.617,y+.021*sin(x*48.));
+  if(stubble) base*=mix(vec3(1.),vec3(.33,.4,.42)*grain,beard*.72);
+  base*=.75+.30*grain;
  }else if(y<.14){
   base=y<.045?vec3(.055):vec3(.48,.41,.29);
  }else if(y>.52 && y<.94){

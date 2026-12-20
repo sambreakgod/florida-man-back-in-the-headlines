@@ -30,6 +30,7 @@ var props = []
 var audio = preload("res://sound.gd").new()
 var ui
 var chapel
+var market
 var crazy = preload("res://crazy.gd").new()
 var articles = []
 var clock = 0.0
@@ -137,6 +138,9 @@ func start(resume):
 	chapel = preload("res://chapel.gd").new()
 	add_child(chapel)
 	chapel.setup(self)
+	market = preload("res://market.gd").new()
+	add_child(market)
+	market.setup(self)
 	if resume:
 		restore()
 	ui.resume()
@@ -260,6 +264,7 @@ func thrown(prop):
 	audio.cue("launch")
 	pool.launch(prop)
 	crazy.toss(prop)
+	market.track(prop, market.new_chain(prop.kind, "throw"), prop.linear_velocity)
 	if prop == season.bottle:
 		season.flight = 3
 	if prop == bird:
@@ -270,6 +275,8 @@ func thrown(prop):
 
 
 func strike(attack, direction):
+	if market.swing(player.position, direction, attack):
+		return
 	if park.break_near(player.position, direction):
 		audio.cue("thump")
 		return
@@ -290,7 +297,9 @@ func strike(attack, direction):
 					say("ONE-TWO   /   Jimmy’s Sunday special")
 				disturb(actor)
 			else:
-				actor.apply_central_impulse((direction + Vector3.UP * 0.35) * 18)
+				var impulse = (direction + Vector3.UP * 0.35) * 18
+				actor.apply_central_impulse(impulse)
+				market.track(actor, market.new_chain(attack, "melee"), impulse / actor.mass)
 			return
 
 

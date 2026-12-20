@@ -5,6 +5,9 @@ var editions = {}
 var tags = {}
 var matches = []
 var flights = {}
+var run_id = 0
+var chain_length = 0
+var chain_line = ""
 const WINDOW = 12.0
 # Each entry holds its rating and the words used by the Gazette.
 const VEHICLES = {
@@ -17,6 +20,9 @@ const PROPS = {
 	"bottle": 2, "box": 2, "cone": 3, "bin": 4, "chair": 5, "tyre": 6, "flamingo": 7, "trolley": 8
 }
 const ACTIONS = {
+	"melons": [5, "launches a melon"],
+	"fizz": [6, "shakes the soda stand"],
+	"rockets": [9, "starts a fireworks show"],
 	"wedding": [6, "gets hitched at speed"],
 	"backwards": [5, "says I do in reverse"],
 	"ramp": [8, "jumps the wedding ramp"],
@@ -166,14 +172,73 @@ func add(id, prop = "", feat = ""):
 		tags.Dress = true
 	if burn > 0:
 		tags["On fire"] = true
+	update_editions()
+	remaining = WINDOW
+	return true
+
+
+func update_editions():
 	var found = Editions.matches(tags)
 	for edition in found:
 		if edition not in matches:
-			game.say("NEW THIS RUN    /    " + Editions.STORIES[edition][1], 2.6)
+			game.say("NEW THIS RUN    /    " + Editions.story(edition)[1], 2.6)
 			break
 	matches = found
-	remaining = WINDOW
-	return true
+
+
+# A stall can only break once before it restocks. Repeated types count
+# toward the longest single reaction, never as a second action multiplier.
+func link(chain, kind, via):
+	if chain.run != run_id:
+		return
+	if kind not in actions and not add(kind):
+		return
+	var length = chain.path.size()
+	if length > chain_length and length <= 6:
+		chain_length = length
+		var words = [chain.source.capitalize()]
+		for event in chain.path:
+			words.append(event.capitalize())
+		if via == "tyre":
+			words.insert(words.size() - 1, "Tyre")
+		chain_line = " → ".join(words)
+		if length >= 2:
+			factors["Chain"] = 1 << (length - 1)
+			remaining = WINDOW
+	if length >= 2:
+		if chain.source == "flamingo":
+			tags.pink_chain = true
+		if chain.source == "kick":
+			tags.kick_chain = true
+		if chain.mode == "vehicle" and "rockets" in chain.path:
+			tags.motor_show = true
+	if via == "tyre" and length >= 6:
+		tags.spare = true
+	if via == "melon":
+		tags.fruit_punch = true
+		factors["Melon bank shot"] = 8
+	if length >= 5:
+		tags.market_day = true
+		if chain.source == "flamingo":
+			tags.flamingo_market = true
+		if chain.source == "kick":
+			tags.kick_market = true
+	update_editions()
+
+
+func airmail(chain):
+	if chain.run == run_id:
+		if add("post") or "post" in actions:
+			tags.airmail = true
+			update_editions()
+
+
+func singed(chain):
+	if chain.run == run_id and "rockets" in actions:
+		factors["On fire"] = 5
+		tags["On fire"] = true
+		tags.hot_sale = true
+		update_editions()
 
 
 # Keep the airborne bonus attached to the same throw, even if another prop
@@ -246,14 +311,18 @@ func file():
 	if actions.is_empty():
 		return
 	last = {"headline": headline(), "score": score(), "detail": breakdown(), "quote": witness()}
+	if chain_length >= 2:
+		last.chain = chain_line
 	for id in matches:
 		var edition = {
 			"headline": Editions.headline(id, tags),
 			"score": score(),
 			"detail": last.detail,
-			"quote": Editions.STORIES[id][4],
+			"quote": Editions.story(id)[4],
 			"edition": id
 		}
+		if chain_length >= 2:
+			edition.chain = chain_line
 		if not id in editions or editions[id].score < edition.score:
 			editions[id] = edition
 		if id == matches[0]:
@@ -262,6 +331,9 @@ func file():
 	history.sort_custom(func(a, b): return a.score > b.score)
 	if history.size() > 5:
 		history.resize(5)
+	run_id += 1
+	chain_length = 0
+	chain_line = ""
 	actions.clear()
 	tags.clear()
 	matches.clear()

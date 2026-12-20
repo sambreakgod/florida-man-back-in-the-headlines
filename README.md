@@ -1,8 +1,33 @@
 # Florida Man · PC Edition
 
-BreakGod Studios | Phase 10 gameplay prototype | Godot 4.3 stable, standard GDScript build
+BreakGod Studios | Phase 11 gameplay prototype | Godot 4.3 stable, standard GDScript build
 
 Free roam in Gator Creek. The goal is the biggest single **Crazy Score** and the most outrageous front page. No assigned mission or required route.
+
+## Phase 11 · Chain reactions
+
+![A flamingo starts a five-stand chain reaction at the Gator Creek swap meet](docs/market.webp)
+
+*Godot gameplay with scripted inputs, a sunset start and a mouse-look camera pan.*
+
+### Take down five stalls with one flamingo
+
+1. Unzip the project, import `pc/project.godot` in Godot 4.3, press Play and choose Continue or New Game.
+2. On foot with empty hands and no pursuit, choose **Esc → Swap meet**. Keep the camera facing the melon crate. You can also walk there using **M → Swap meet**.
+3. Press **E** to grab the pink flamingo. Wait until Jimmy is holding it, then press **Q** without changing your aim.
+4. Watch the watermelon hit the soda cooler and set off two rounds of fireworks. Look up slightly to follow the sparks. Wait for **5 stands ×16** before using **Tab → Print now**. The Gazette also files your run after 12 seconds without a new stunt.
+
+With the default outfit, that throw scores **483,840 points** and earns three front pages. The total comes from the flamingo ×7, throw ×2, melons ×5, fizz ×6, melon bank shot ×8, rockets ×9 and five linked stalls ×16.
+
+### Try for six
+
+Before throwing, find the spare tyre near the far end of the market. Use **E** to pick it up and drop it **flat in the gold ring** between the last fireworks stand and the isolated cooler. After the tyre settles, **Esc → Swap meet** puts you back beside the flamingo. Repeat the throw. The fireworks can send the tyre across the gap and double your score to **967,680**. A poorly placed tyre can fly wide.
+
+Look for **gold dots** on the map. Punch, kick, throw or drive into stands by the trailers, pool, bar, north road and swap meet. A melon travels in the direction of the impact. Soda and fireworks scatter loose objects and can uproot mailboxes. A nearby burst can set Jimmy on fire. Fireworks alert the sheriff.
+
+- Each additional stand in one connected reaction doubles its bonus, up to **×32**. Separate hits count as separate chains. Only the longest chain contributes that bonus. Repeated types still earn their base action rating just once per run.
+- Open **Tab → Special editions → Chain reactions** for eight new clues and your best copy of each front page. The original ten editions are on the other page.
+- Broken displays restock after 28 seconds of play if the spot is clear. Take a loose object off the spot if the stall stays empty. A fresh game or Continue resets the stalls and loose props. Use Continue to keep your saved headlines.
 
 ## Phase 10 · Till tow do us part
 
@@ -21,9 +46,9 @@ Free roam in Gator Creek. The goal is the biggest single **Crazy Score** and the
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | ×40 | ×4 | ×5 | ×6 | ×8 | ×10 | ×7 | ×9 |
 
-**There are ten special editions to find.** The archive shows a clue for each and keeps the best run for each headline, even after it leaves your top five. Try reversing through the arch, driving slowly enough to smash the cake, tossing a flamingo through the arch or jump-throwing a prop at a parked vehicle. The original flaming mower and gator combo earns **Close shave**.
+**The first archive page has ten stunt editions.** The archive shows a clue for each and keeps the best run for each headline, even after it leaves your top five. Try reversing through the arch, driving slowly enough to smash the cake, tossing a flamingo through the arch or jump-throwing a prop at a parked vehicle. The original flaming mower and gator combo earns **Close shave**.
 
-Explore on your own with **M → Chapel**. The strip is on the north road by the scrap yard. All four vehicles can score there. The pause shortcuts repair and reposition the mower and file any active run.
+Explore on your own with **M → Chapel**. The strip is on the north road by the scrap yard. All four vehicles can score there. The two mower shortcuts repair and reposition the mower and file any active run.
 
 ## Phase 9 · Gator Creek in motion
 

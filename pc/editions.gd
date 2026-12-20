@@ -1,6 +1,72 @@
 extends RefCounted
 # Archive IDs are save keys. Most specific lead story wins the front page.
 # A single run may still collect several different editions.
+const CHAIN_STORIES = {
+	"spare":
+	[
+		["spare"],
+		"Spare no expense",
+		"Hit stand six with a tyre. Try the gold ring.",
+		"Florida Man flattens six shops with one spare tyre, claims roadside assistance",
+		"“We said change the tyre,” said Moe. “He changed the entire business district.”"
+	],
+	"market_day":
+	[
+		["market_day"],
+		"Going out of business",
+		"Break five stands in one chain reaction.",
+		"Florida Man closes five businesses in two seconds, wins local efficiency award",
+		"The Chamber of Commerce asked Jimmy to stop helping."
+	],
+	"pink_chain":
+	[
+		["pink_chain"],
+		"Bird of prey",
+		"Start a chain with a thrown plastic flamingo.",
+		"Florida Man’s flamingo destroys roadside market, still standing on one leg",
+		"“It was pink, it was fast and it left no fingerprints,” said the sheriff."
+	],
+	"motor_show":
+	[
+		["motor_show"],
+		"Drive-in cinema",
+		"Set off fireworks in a vehicle chain.",
+		"Florida Man invents drive-through fireworks show, forgets to sell tickets",
+		"The insurance company would like to know which way the audience was facing."
+	],
+	"kick_chain":
+	[
+		["kick_chain"],
+		"Foot traffic",
+		"Start a chain with a kick.",
+		"Florida Man brings foot traffic to struggling stores, leaves one shoe",
+		"Business was booming for almost a full second."
+	],
+	"airmail":
+	[
+		["airmail"],
+		"Air mail",
+		"Launch a mailbox with fizz or fireworks.",
+		"Florida Man upgrades entire mailbox to express delivery",
+		"Burt’s bills arrived three lots early."
+	],
+	"hot_sale":
+	[
+		["hot_sale"],
+		"Fire sale",
+		"Stay close to bursting fireworks.",
+		"Florida Man asks for a light, gets entire Fourth of July",
+		"Witnesses report that Jimmy is now visible from both ends of the county."
+	],
+	"fruit_punch":
+	[
+		["fruit_punch"],
+		"Fruit punch",
+		"Send a whole melon into another stand.",
+		"Florida Man successfully delivers watermelon, customer still inside other shop",
+		"“Free delivery,” said Jimmy. “Didn’t promise it would be seedless.”"
+	]
+}
 const STORIES = {
 	"annulment":
 	[
@@ -85,15 +151,28 @@ const STORIES = {
 }
 
 
+static func story(id):
+	return CHAIN_STORIES[id] if id in CHAIN_STORIES else STORIES[id]
+
+
+static func total():
+	return STORIES.size() + CHAIN_STORIES.size()
+
+
 static func matches(tags):
 	var found = []
-	for id in STORIES:
-		if tags.has_all(STORIES[id][0]):
-			found.append(id)
+	for section in [CHAIN_STORIES, STORIES]:
+		for id in section:
+			if tags.has_all(section[id][0]):
+				found.append(id)
 	return found
 
 
 static func headline(id, tags):
+	if id == "market_day" and "flamingo_market" in tags:
+		return "Florida Man shuts down five businesses with one plastic flamingo, wins efficiency award"
+	if id == "market_day" and "kick_market" in tags:
+		return "Florida Man closes five businesses with one kick, calls it economic reform"
 	if id == "annulment" and tags.has_all(["mower_wedding", "On fire", "suite"]):
 		return "Florida Man in flaming dress jumps wedding cake on leopard mower, gets divorced for free parking"
-	return STORIES[id][3]
+	return story(id)[3]

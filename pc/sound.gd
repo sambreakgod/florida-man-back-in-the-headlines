@@ -11,7 +11,9 @@ var volume = 1.0
 
 func _ready():
 	random.seed = 12345
-	for key in ["step", "launch", "thump", "press", "splash", "motor", "thunder"]:
+	for key in [
+		"step", "launch", "thump", "press", "splash", "motor", "thunder", "splat", "fizz", "salute"
+	]:
 		clips[key] = synth(key)
 	clips.fart = preload("res://jimmy_fart.res")
 	for i in 5:
@@ -37,6 +39,15 @@ func synth(key):
 		noise = lerpf(noise, random.randf_range(-1, 1), .32)
 		var value = 0.0
 		match key:
+			"splat":
+				value = (.33 * sin(TAU * (157. - 160. * t) * t) + noise) * exp(-12 * t)
+				value += .42 * noise * exp(-40. * abs(t - .127))
+			"fizz":
+				value = (random.randf_range(-.62, .62) - noise * .4) * exp(-5. * t)
+			"salute":
+				value = .33 * sin(TAU * (490. + 1430. * t) * t) * exp(-8. * t)
+				if t > .26:
+					value += (.38 * sin(TAU * 78. * t) + noise * .85) * exp(-13. * (t - .26))
 			"thunder":
 				value = (noise * .44 + .36 * sin(TAU * 44 * t)) * exp(-5 * t)
 			"step":

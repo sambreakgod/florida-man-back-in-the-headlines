@@ -236,6 +236,10 @@ func _physics_process(dt):
 	suspension.animate(self, dt)
 	if hit:
 		var body = hit.get_collider()
+		if body.has_meta("stock") and absf(speed) > 2.5:
+			game.market.strike(body, velocity, game.market.new_chain(model, "vehicle"))
+			speed *= .79
+			return
 		if body.has_meta("fence") and abs(speed) > 3:
 			game.park.break_fence(body.get_meta("fence"))
 			speed *= .7
@@ -249,6 +253,8 @@ func _physics_process(dt):
 			return
 		if body is RigidBody3D:
 			body.apply_central_impulse(velocity * body.mass)
+			if body in game.props and absf(speed) > 2.5:
+				game.market.track(body, game.market.new_chain(model, "vehicle"), velocity)
 		if abs(speed) > 4:
 			damage = min(100, damage + int(abs(speed) * 2))
 			game.crash(body, self)

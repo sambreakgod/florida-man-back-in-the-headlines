@@ -25,6 +25,10 @@ func _draw():
 		draw_rect(Rect2(at(Vector3(40, 0, z)) - Vector2(11, 8), Vector2(22, 16)), Color("ab7556"))
 	draw_rect(Rect2(at(Vector3(-37, 0, 35)), Vector2(55, 25)), Color("385f55"))
 	draw_rect(Rect2(at(Vector3(-3, 0, 22)), Vector2(24, 12)), Color("56a0a0"))
+	if game.market:
+		for stand in game.market.stalls:
+			if stand.visible:
+				draw_circle(at(stand.position), 2.25, Color("ffbd52"))
 	for car in game.fleet:
 		draw_circle(at(car.position), 3.3, Color("97d6e3"))
 	if game.stars:

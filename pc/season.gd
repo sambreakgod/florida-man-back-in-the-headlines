@@ -3,6 +3,7 @@ const GATES = [Vector3(27, 0, -13), Vector3(27, 0, 8), Vector3(27, 0, 30)]
 const SHOP = Vector3(32, 0, 1)
 const MARSH = Vector3(-20, 0, 39)
 const PLACES = {
+	"Swap meet": Vector3(-36, 0, 21.6),
 	"Jimmy": Vector3(0, 0, 4),
 	"Mart": SHOP,
 	"Bar": Vector3(31, 0, 17),

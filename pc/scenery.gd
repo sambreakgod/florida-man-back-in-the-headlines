@@ -3,16 +3,20 @@ extends RefCounted
 
 # Only batch immovable decorations. Leave physics bodies, breakables, props,
 # shaders and independently visible meshes under their original owners.
-static func batch(park):
+static func batch(park, tuft_mesh = null):
 	var groups = {}
 	for node in park.get_children():
 		if not node is MeshInstance3D or node.material_override or not node.visible:
 			continue
-		if not node.mesh is BoxMesh and not node.mesh is QuadMesh:
+		# Market modules use the shared low-detail sphere and cylinder meshes.
+		var round_stock = (
+			tuft_mesh == null and (node.mesh is SphereMesh or node.mesh is CylinderMesh)
+		)
+		if not node.mesh is BoxMesh and not node.mesh is QuadMesh and not round_stock:
 			continue
 		var mat = node.mesh.material
 		# Tufts share the wind material and keep per-instance transforms.
-		var tuft = node.mesh == park.plants.cards.tuft
+		var tuft = node.mesh == tuft_mesh
 		if (
 			not tuft
 			and (
@@ -27,6 +31,7 @@ static func batch(park):
 			mat if tuft else mat.albedo_texture,
 			node.cast_shadow,
 			node.mesh.get_class(),
+			node.mesh.top_radius if node.mesh is CylinderMesh else 0.,
 			node.visibility_range_end,
 			0. if tuft else mat.metallic
 		]
@@ -43,7 +48,7 @@ static func batch(park):
 		group.visibility_range_end_margin = first.visibility_range_end_margin
 		var data = MultiMesh.new()
 		data.transform_format = MultiMesh.TRANSFORM_3D
-		var tuft = first.mesh == park.plants.cards.tuft
+		var tuft = first.mesh == tuft_mesh
 		data.use_colors = not tuft
 		if tuft:
 			data.mesh = first.mesh

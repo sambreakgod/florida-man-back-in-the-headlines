@@ -65,7 +65,7 @@ func _ready():
 		"skeleton skin bindings"
 	)
 	check(
-		game.audio.clips.size() == 8 and game.audio.clips.motor.get_length() >= .99,
+		game.audio.clips.size() == 11 and game.audio.clips.motor.get_length() >= .99,
 		"sound generation"
 	)
 	check(
@@ -253,6 +253,7 @@ func _ready():
 	test_idles()
 	test_motion()
 	await phase_ten()
+	await phase_eleven()
 	await dispose_game()
 	await ticks(8)
 	print(failed, " failed")
@@ -944,3 +945,179 @@ func phase_ten():
 		not c.add("escape") and c.actions.size() == c.LIMIT and c.remaining < c.WINDOW,
 		"six stunts cap without extra time"
 	)
+
+
+func phase_eleven():
+	await dispose_game()
+	await ticks(4)
+	spawn_game()
+	game.start(false)
+	var c = game.crazy
+	var p = game.player
+	var m = game.market
+	var ui = game.ui
+	ui.pause_game()
+	await snap("market_menu")
+	ui.visit_market()
+	await ticks(28)
+	check(p.target == m.bird, "swap meet faces loose flamingo")
+	await tap("use")
+	await ticks(115)
+	check(p.carried == m.bird and m.pending.is_empty(), "carry without starting a chain")
+	await snap("market")
+	await tap("toss")
+	await ticks(35)
+	await snap("juice")
+	await ticks(58)
+	await snap("pop")
+	await ticks(106)
+	await snap("boom")
+	check(
+		c.chain_length == 5 and c.score() == 2 * 7 * 5 * 8 * 6 * 9 * 16, "flamingo to five stalls"
+	)
+	check(
+		"fruit_punch" in c.matches and "pink_chain" in c.matches and "market_day" in c.matches,
+		"connected chain editions"
+	)
+	check(game.stars == 1, "one fireworks report per chain")
+	ui.book()
+	ui.print_run()
+	await ticks(30)
+	await snap("chain_article")
+	ui.archive(true)
+	await ticks(3)
+	await snap("chain_archive")
+	ui.resume()
+	var printed = c.last
+	check(
+		(
+			printed.get("chain", "") == "Flamingo → Melons → Fizz → Rockets → Fizz → Rockets"
+			and "flamingo" in printed.headline
+		),
+		"front page carries the reaction path"
+	)
+	check(
+		(
+			not m.strike(m.stalls[0], Vector3.RIGHT, m.new_chain("kick", "melee"))
+			and c.actions.is_empty()
+		),
+		"no scoring twice on spent stand"
+	)
+	var stand = m.stalls[0]
+	p.position = stand.position + Vector3.UP * .15
+	m.empty[stand] = .03
+	await ticks(8)
+	check(not stand.visible and stand.collision_layer == 0, "restock waits for player")
+	p.position = m.START
+	await ticks(132)
+	check(stand.visible and stand.collision_layer == 1, "clear stall restocks")
+	game.respawn()
+	p.position = Vector3(-16.3, .08, 5.97)
+	p.yaw = 0.
+	p.pivot.rotation.y = 0.
+	await ticks(15)
+	await tap("kick", 126)
+	check("kick_chain" in c.matches and c.chain_length == 3, "kick can start linked stalls")
+	check(
+		"airmail" in c.matches and not game.park.mailboxes[3].freeze, "fireworks send mail flying"
+	)
+	check("hot_sale" in c.matches and c.burn > 0, "fireworks ignite nearby Jimmy")
+	c.file()
+	game.respawn()
+	c.burn = 0.
+	var car = game.truck
+	car.position = Vector3(16., .1, 38.)
+	car.rotation = Vector3.ZERO
+	car.interact(p)
+	await tap("forward", 86)
+	await tap("jump", 115)
+	check(
+		"motor_show" in c.matches and c.factors.get("Vehicle") == 15 and c.chain_length == 3,
+		"pickup rams a soda stand"
+	)
+	car.exit(true)
+	c.file()
+	game.respawn()
+	c.burn = 0.
+	p.position = Vector3(3., .1, -21.37)
+	p.yaw = 0.
+	p.pivot.rotation.y = 0.
+	await ticks(12)
+	await tap("punch", 72)
+	check(
+		"melons" in c.actions and c.chain_length == 1 and "fruit_punch" not in c.matches,
+		"sideways melon misses the next stall"
+	)
+	c.file()
+	# File while the fuse is burning. The physical burst should still happen.
+	p.position = Vector3(6., .1, -21.37)
+	await ticks(10)
+	await tap("kick", 19)
+	check(m.stalls[15] in m.pending, "live fuse")
+	c.file()
+	await ticks(98)
+	check(
+		m.stalls[14] in m.empty and c.actions.is_empty() and c.chain_length == 0,
+		"printed chains cannot score into a new run"
+	)
+	check(
+		c.editions.size() == 7 and not "spare" in c.editions,
+		"first seven editions without tyre relay"
+	)
+	await dispose_game()
+	await ticks(4)
+	spawn_game()
+	game.start(true)
+	c = game.crazy
+	check(
+		c.editions.get("market_day", {}) == printed and c.editions.size() == 7,
+		"reload seven editions with a five-place leaderboard"
+	)
+	check(
+		game.market.empty.is_empty() and game.market.moving.is_empty(),
+		"new park starts fully stocked"
+	)
+	game.ui.archive(true)
+	game.ui.read_story(printed, true)
+	game.ui.back()
+	check(game.ui.page == "archive" and game.ui.chain_page, "return to chain collection")
+	game.ui.resume()
+	# Pick up the spare and walk it into the gap. Its landing is simulated.
+	m = game.market
+	p = game.player
+	p.position = Vector3(-21., .1, 23.1)
+	p.yaw = PI
+	p.pivot.rotation.y = PI
+	await ticks(20)
+	await tap("use")
+	check(p.carried == m.spare, "pick up swap meet spare")
+	await tap("forward", 89)
+	await ticks(28)
+	await tap("use")
+	await ticks(50)
+	check(
+		m.spare.position.distance_to(Vector3(-21., .15, 29.)) < .35 and m.moving.is_empty(),
+		"drop tyre in the ring without scoring"
+	)
+	await snap("relay_setup")
+	game.ui.pause_game()
+	game.ui.visit_market()
+	await ticks(24)
+	await tap("use")
+	await ticks(56)
+	await tap("toss")
+	await ticks(245)
+	check(
+		c.chain_length == 6 and c.score() == 967680 and "spare" in c.matches,
+		"tyre bridges the sixth stand"
+	)
+	await snap("six_stands")
+	c.file()
+	check(
+		c.Editions.CHAIN_STORIES.keys().all(func(id): return id in c.editions),
+		"all eight chain stories collected"
+	)
+	game.ui.archive(true)
+	await ticks(5)
+	await snap("all_chain_stories")
+	game.ui.resume()

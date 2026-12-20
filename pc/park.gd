@@ -97,7 +97,7 @@ func _ready():
 			for i in 12:
 				weeds(Vector3(x + rng.randf_range(-1, 1), 0, z + rng.randf_range(-1.5, 1.5)))
 
-	preload("res://scenery.gd").batch(self)
+	preload("res://scenery.gd").batch(self, plants.cards.tuft)
 
 
 func terrain(id, kind):

@@ -1,11 +1,20 @@
 # Asset replacement and licensing
 
+## Phase 11 swap meet
+
+The market uses new procedural geometry, an original spark shader, synthesized audio and the existing material library, flamingo and tyre. There are no new external assets or plugins. `docs/market.webp` is a capture of the game using `art_source/market.gd`. Existing asset permissions still apply.
+
+- `pc/market.gd` sets locations, pressure radii, fuse delays and restocking. The first child of each stand is a box collider. The second is its visual pivot. Keep the local front at +Z and the prototype footprint at 1.58 × 0.99 m or revise collision, clearance and aiming tests together.
+- Replace `market_art.gd` meshes under the pivot. Keep projectile visuals attached to the fruit body and treat loose boards as debris. The scene batching pass groups repeated meshes under the same parent. Use the existing Art mesh dimensions when batching, or exclude bespoke geometry with a material override.
+- `flare.gdshader` draws velocity-aligned sparks. `sound.gd` produces the splat, fizz and firework cues. These effects do not determine what gets hit.
+- Add special edition recipes to `CHAIN_STORIES` in `editions.gd` and keep the save keys stable. The chain page has room for eight entries. Run the full smoke scene after moving stalls, altering impulse strengths or changing the two-page archive.
+
 ## Phase 10 wedding strip and special editions
 
 The arch, aisle, ramp, cake, signs, hinged papers, parking bay and confetti are original procedural scenery made with Godot meshes, existing project materials and CPU particles. The strip reuses the park flamingo, fire effect, audio and vehicles. Headlines and witness quotes are written locally. No new external assets, services or plugins are needed.
 
 - Replace the scenery in `pc/chapel.gd` under `build_chapel`, `build_jump` and `build_court`. Keep the route along +X at the lane centre `START.z`. Preserve the cake visibility root, gate pivots at the outer posts, particle nodes and trigger constants, or update the crossing widths and heights to match. Update the Chapel waypoint in `season.gd` if moving the strip.
-- Keep `editions.gd` IDs stable across saves. Each entry lists required tags, display name, clue, headline and quote. The first match leads the newspaper. All matches can set records. Keep the two-column collection layout in mind before adding an eleventh card.
+- Keep `editions.gd` IDs stable across saves. Each entry lists required tags, display name, clue, headline and quote. The first match leads the newspaper. All matches can set records. The two-column stunt page holds ten cards.
 - `docs/wedding.webp` uses gameplay frames from `art_source/wedding.gd`. The existing asset licensing notes, including those for Jimmy, still apply.
 
 ## Phase 9 animation

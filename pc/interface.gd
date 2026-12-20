@@ -13,6 +13,10 @@ var message
 var prompt
 var timer_bar
 var live_special
+var chain_panel
+var chain_text
+var fitted_chain = ""
+var chain_page = false
 var objective
 var fitted_line = ""
 var stats
@@ -49,6 +53,13 @@ func _ready():
 	timer_bar = rect(hud, 33, 96, 530, 3, AMBER)
 	timer_bar.hide()
 	live_special = label(hud, "", 46, 106, 16, AMBER)
+	chain_panel = rect(hud, 28, 137, 535, 66, Color("10292aed"))
+	rect(chain_panel, 0, 0, 5, 66, AMBER)
+	chain_text = label(chain_panel, "", 17, 10, 16, CREAM)
+	chain_text.size = Vector2(508, 50)
+	chain_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	chain_text.add_theme_font_override("font", sans)
+	chain_panel.hide()
 	bearing = label(hud, "", 46, 138, 18, AMBER)
 	stats = label(hud, "", 36, 655, 16)
 	tutorial = label(hud, "", 40, 510, 17)
@@ -128,7 +139,7 @@ func home():
 	label(panel, "B R E A K G O D    /    S T U D I O S", 76, 64, 15, AMBER)
 	label(panel, "FLORIDA", 68, 114, 96, CREAM, serif)
 	label(panel, "MAN", 68, 214, 106, AMBER, serif)
-	label(panel, "GATOR CREEK     •     FREE ROAM   /   10", 78, 363, 17)
+	label(panel, "GATOR CREEK     •     FREE ROAM   /   11", 78, 363, 17)
 	button("New Game", 78, 435, new_game).grab_focus()
 	button("Continue", 78, 487, func(): game.start(true)).disabled = not FileAccess.file_exists(
 		game.SAVE
@@ -172,12 +183,22 @@ func pause_game():
 	label(panel, "Drive through the arch. Jump the", 875, 316, 16)
 	label(panel, "cake. Smash the divorce papers.", 875, 341, 16)
 	label(panel, "Stop in the gold bay for ×9.", 875, 371, 16, AMBER)
+	var market = button("Swap meet", 875, 420, visit_market, 325)
+	market.disabled = not game.press.ready_to_shoot()
+	label(
+		panel,
+		"Throw, kick or ram a stall." if not market.disabled else "Travel when safe on foot.",
+		875,
+		476,
+		16,
+		AMBER
+	)
 	button("Special editions", 875, 525, archive, 325)
 	label(
 		panel,
 		(
 			"%d of %d front pages collected"
-			% [game.crazy.editions.size(), game.crazy.Editions.STORIES.size()]
+			% [game.crazy.editions.size(), game.crazy.Editions.total()]
 		),
 		875,
 		582,
@@ -209,6 +230,24 @@ func pause_game():
 		17,
 		AMBER
 	)
+
+
+func visit_market():
+	if not game.press.ready_to_shoot():
+		return
+	var p = game.player
+	game.crazy.file()
+	game.season.waypoint = ""
+	p.position = game.market.START
+	p.velocity = Vector3.ZERO
+	p.yaw = -PI / 2
+	p.pitch = -.31
+	p.pivot.rotation.y = p.yaw
+	p.arm.rotation.x = p.pitch
+	p.facing = Vector3.RIGHT
+	p.skin.rotation.y = p.yaw
+	game.say("SWAP MEET    /    Kick a stall or throw something at the melons.", 4.)
+	resume()
 
 
 func change_outfit():
@@ -266,7 +305,7 @@ func back():
 		else:
 			home()
 	elif page == "special":
-		archive()
+		archive(chain_page)
 	elif page in ["article", "archive"]:
 		book()
 	elif game.player:
@@ -435,7 +474,7 @@ func book():
 	if c.actions:
 		button("Print now", 756, 90, print_run, 140)
 	button(
-		"Special editions    %d / %d" % [c.editions.size(), c.Editions.STORIES.size()],
+		"Special editions    %d / %d" % [c.editions.size(), c.Editions.total()],
 		912,
 		90,
 		archive,
@@ -480,14 +519,26 @@ func print_run():
 	read_story(game.crazy.last)
 
 
-func archive():
+func archive(chains = false):
+	chain_page = chains
 	begin("archive")
 	var c = game.crazy
-	var catalog = c.Editions.STORIES
-	label(panel, "Special editions", 68, 25, 52, CREAM, serif)
+	var catalog = c.Editions.CHAIN_STORIES if chains else c.Editions.STORIES
+	var collected = 0
+	for id in catalog:
+		if id in c.editions:
+			collected += 1
+	label(panel, "Chain reactions" if chains else "Special editions", 68, 25, 52, CREAM, serif)
+	button(
+		"←   Stunt editions" if chains else "Chain reactions   →",
+		886,
+		42,
+		archive.bind(not chains),
+		320
+	)
 	label(
 		panel,
-		"GATOR CREEK GAZETTE    /    %02d OF %02d IN PRINT" % [c.editions.size(), catalog.size()],
+		"GATOR CREEK GAZETTE    /    %02d OF %02d IN PRINT" % [collected, catalog.size()],
 		72,
 		98,
 		16,
@@ -495,7 +546,11 @@ func archive():
 	)
 	label(
 		panel,
-		"Chain up to six different stunts. Print now or wait 12 seconds after the last one.",
+		(
+			"Start with one hit. Each extra stand doubles the chain bonus up to ×32."
+			if chains
+			else "Chain up to six different stunts. Print now or wait 12 seconds after the last one."
+		),
 		72,
 		130,
 		17
@@ -503,12 +558,20 @@ func archive():
 	for i in catalog.size():
 		var id = catalog.keys()[i]
 		var entry = catalog[id]
-		var x = 72 + 580 * (i / 5)
-		var y = 177 + 84 * (i % 5)
+		var rows = 4 if chains else 5
+		var x = 72 + 580 * (i / rows)
+		var y = 177 + 84 * (i % rows)
 		var story = c.editions.get(id)
 		var card = rect(panel, x, y, 558, 74, CREAM if story else Color("1b3939"))
 		rect(card, 0, 0, 5, 74, Color("9d372b") if story else Color("58716a"))
-		label(card, "%02d    %s" % [i + 1, entry[1]], 15, 8, 19, INK if story else AMBER)
+		label(
+			card,
+			"%02d    %s" % [i + (11 if chains else 1), entry[1]],
+			15,
+			8,
+			19,
+			INK if story else AMBER
+		)
 		label(card, entry[2], 15, 41, 15, INK if story else CREAM)
 		if story:
 			var read = button(
@@ -518,6 +581,15 @@ func archive():
 			read.size.y = 34
 		elif id in c.matches:
 			label(card, "IN PROGRESS", 409, 11, 14, AMBER)
+	if chains:
+		label(panel, "ESC    /    SWAP MEET", 72, 535, 16, AMBER)
+		label(
+			panel,
+			"Aim through the melons. Soda hits nearby stalls. Fireworks have a short fuse.",
+			72,
+			566,
+			18
+		)
 	button("Back to scores", 72, 626, book, 305).grab_focus()
 	button("Return to park", 392, 626, resume, 305)
 	if c.actions:
@@ -532,7 +604,7 @@ func read_story(story, from_archive = false):
 	var section = "BREAKING NEWS"
 	if story.has("edition"):
 		section = (
-			"SPECIAL EDITION    •    " + game.crazy.Editions.STORIES[story.edition][1].to_upper()
+			"SPECIAL EDITION    •    " + game.crazy.Editions.story(story.edition)[1].to_upper()
 		)
 	label(
 		page_rect,
@@ -550,6 +622,10 @@ func read_story(story, from_archive = false):
 	breakdown.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	breakdown.size = Vector2(924, 128)
 	breakdown.text = story.detail
+	if story.has("chain"):
+		label(page_rect, story.chain, 48, 371, 17, Color("913524"))
+		breakdown.position.y = 405
+		breakdown.add_theme_font_size_override("font_size", 16)
 	rect(page_rect, 48, 361, 924, 2, INK)
 	var quote = label(page_rect, "", 48, 292, 21, INK, serif)
 	quote.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -562,7 +638,7 @@ func read_story(story, from_archive = false):
 			"Back to editions" if from_archive else "Back to scores",
 			464,
 			625,
-			archive if from_archive else book
+			archive.bind(chain_page) if from_archive else book
 		)
 		. grab_focus()
 	)
@@ -746,10 +822,23 @@ func _process(dt):
 	)
 	timer_bar.visible = c.remaining > 0
 	timer_bar.size.x = 530. * clampf(c.remaining / c.WINDOW, 0, 1)
+	chain_panel.visible = c.chain_length >= 2
+	bearing.position.y = 214 if chain_panel.visible else 138
+	if chain_panel.visible:
+		if c.chain_line != fitted_chain:
+			fitted_chain = c.chain_line
+			var width = sans.get_string_size(fitted_chain, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+			chain_text.add_theme_font_size_override(
+				"font_size", min(16, int(16 * 500 / maxf(1, width)))
+			)
+		chain_text.text = (
+			"CHAIN REACTION    /    %d STANDS    ×%d\n%s"
+			% [c.chain_length, c.factors.Chain, c.chain_line]
+		)
 	live_special.text = ""
 	if c.matches:
 		live_special.text = (
-			"SPECIAL EDITION    /    " + c.Editions.STORIES[c.matches[0]][1].to_upper()
+			"SPECIAL EDITION    /    " + c.Editions.story(c.matches[0])[1].to_upper()
 		)
 	if c.remaining > 0:
 		objective.text = (
@@ -826,6 +915,12 @@ func _process(dt):
 			]
 		)
 	elif p.carried:
+		if (
+			p.carried.kind == "tyre"
+			and p.position.distance_to(game.market.spare.position) < 3.
+			and p.position.distance_to(Vector3(-21, 0, 29)) < 7.
+		):
+			tutorial.text = "Drop the tyre in the gold ring. Then start a chain at the melons."
 		prompt.text = (
 			Controls.hint("toss") + "   Throw      /      " + Controls.hint("use") + "   Drop"
 		)

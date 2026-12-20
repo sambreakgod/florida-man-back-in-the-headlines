@@ -10,7 +10,7 @@ func _initialize():
 	var model = doc.generate_scene(state)
 	model.name = "Jimmy"
 	var rig = model.get_node("Armature/Skeleton3D")
-	assert(rig.get_bone_count() == 33)
+	assert(rig.get_bone_count() == 57)
 	var body = rig.get_child(0)
 	body.name = "Body"
 	var material = body.mesh.surface_get_material(0)
@@ -25,6 +25,15 @@ func _initialize():
 	material.roughness = .83
 	material.metallic_specular = .25
 	var ap = model.get_node("AnimationPlayer")
+	for clip in ["01 Nose Pick", "02 Bum Scratch", "03 Yawn Stretch Fart and Look Around"]:
+		assert(ap.has_animation(clip))
+	var audio = AudioStreamWAV.new()
+	audio.format = AudioStreamWAV.FORMAT_16_BITS
+	audio.mix_rate = 44100
+	audio.data = FileAccess.get_file_as_bytes(OS.get_cmdline_user_args()[1])
+	assert(audio.data.size() > 0)
+	var audio_result = ResourceSaver.save(audio, "res://jimmy_fart.res", ResourceSaver.FLAG_COMPRESS)
+	assert(audio_result == OK)
 	var run = ap.get_animation("Drunk Run Forward")
 	run.loop_mode = Animation.LOOP_LINEAR
 	# Local Y on this armature points down the track. Preserve lateral sway

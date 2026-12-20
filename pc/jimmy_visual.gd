@@ -14,6 +14,7 @@ const LINKS = {
 	"RightUpLeg": 9,
 	"RightLeg": 10
 }
+var idle = preload("res://jimmy_idle.gd").new()
 var model = preload("res://jimmy_model.scn").instantiate()
 var skeleton: Skeleton3D
 var run: Animation
@@ -34,6 +35,7 @@ func _ready():
 	add_child(outfit)
 	skeleton = model.get_node("Armature/Skeleton3D")
 	axes = model.basis * model.get_node("Armature").basis
+	idle.setup(model.get_node("AnimationPlayer"), skeleton)
 	run = model.get_node("AnimationPlayer").get_animation("Drunk Run Forward")
 	hips = skeleton.find_bone("mixamorig_Hips")
 	for i in run.get_track_count():
@@ -103,6 +105,8 @@ func animate(dt, speed, air = false, duck = false, holding = false):
 				foot, ankle.inverse() * flex * ankle * skeleton.get_bone_pose_rotation(foot)
 			)
 	var root = skeleton.get_bone_rest(hips).origin + axes.inverse() * offset
+	var relaxed = not (seated or air or duck or holding or remaining > 0)
+	root = idle.apply_stance(skeleton, root, model.position.y, dt, speed, relaxed)
 	if mix > 0:
 		for bone in tracks:
 			var key = run.rotation_track_interpolate(tracks[bone], run_time)
@@ -112,11 +116,14 @@ func animate(dt, speed, air = false, duck = false, holding = false):
 		var sample = run.position_track_interpolate(root_track, run_time)
 		sample.z += model.position.y
 		root = root.lerp(sample, mix)
+	root = idle.blend(skeleton, root, model.position.y)
 	skeleton.set_bone_pose_position(hips, root)
 	outfit.position = axes * (root - skeleton.get_bone_rest(hips).origin)
 
 
 func ride_mower(active):
+	idle.reset()
+	idle.stance = 0.0
 	seated = active
 	mix = 0
 	if not active:

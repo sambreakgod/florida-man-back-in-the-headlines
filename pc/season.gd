@@ -9,6 +9,7 @@ const PLACES = {
 	"Gas": Vector3(31, 0, -21),
 	"Pool": Vector3(3, 0, 20),
 	"Swamp": MARSH,
+	"Chapel": Vector3(-21, 0, -19),
 	"Scrap": Vector3(-27, 0, -24),
 	"Sheriff": Vector3(31, 0, 34)
 }

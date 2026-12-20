@@ -29,6 +29,7 @@ var residents = []
 var props = []
 var audio = preload("res://sound.gd").new()
 var ui
+var chapel
 var crazy = preload("res://crazy.gd").new()
 var articles = []
 var clock = 0.0
@@ -133,6 +134,9 @@ func start(resume):
 	add_child(press)
 	press.setup(self)
 	crazy.setup(self)
+	chapel = preload("res://chapel.gd").new()
+	add_child(chapel)
+	chapel.setup(self)
 	if resume:
 		restore()
 	ui.resume()
@@ -160,7 +164,7 @@ func _physics_process(dt):
 			and bird.position.y < 3
 		):
 			flying = false
-			crazy.add("paradise")
+			crazy.landed(bird, "paradise", "air_bird")
 			unlock("paradise")
 		elif flight > 3:
 			flying = false
@@ -255,7 +259,7 @@ func chat(actor, line):
 func thrown(prop):
 	audio.cue("launch")
 	pool.launch(prop)
-	crazy.add("throw", prop.kind)
+	crazy.toss(prop)
 	if prop == season.bottle:
 		season.flight = 3
 	if prop == bird:
@@ -377,6 +381,7 @@ func save_game():
 	for pair in [
 		["crazy", crazy.history],
 		["last", crazy.last],
+		["editions", crazy.editions],
 		["dress", crazy.dressed],
 		["articles", articles],
 		["position", location],
@@ -406,6 +411,7 @@ func restore():
 	records = data.get_value("park", "records", {})
 	press.shots = data.get_value("park", "photos", {})
 	crazy.history = data.get_value("park", "crazy", [])
+	crazy.editions = data.get_value("park", "editions", {})
 	crazy.last = data.get_value("park", "last", {})
 	crazy.dressed = data.get_value("park", "dress", false)
 	crazy.dress.visible = crazy.dressed
@@ -429,3 +435,6 @@ func restore():
 	for i in cars.size():
 		fleet[i + 1].transform = cars[i][0]
 		fleet[i + 1].damage = cars[i][1]
+	# The save has no live driver or flight timer. Ground vehicles saved mid-jump.
+	for car in fleet:
+		car.position.y = .1

@@ -94,6 +94,7 @@ func part(x, y, z, w, h, d, tint, shape = "box"):
 
 
 func interact(player):
+	game.crazy.flights.erase(self)
 	player.carried = self
 	player.skin.play("pickup", 0.45)
 	add_collision_exception_with(player)
@@ -126,6 +127,10 @@ func release(dir):
 
 
 func impact(body):
+	if body in game.fleet and not body.driver and self in game.crazy.flights:
+		game.crazy.landed(self, "dent", "air_dent")
+		game.crazy.flights.erase(self)
+		game.audio.cue("thump")
 	if hinge:
 		spring_speed += minf(7, linear_velocity.length() + angular_velocity.length() * .48)
 

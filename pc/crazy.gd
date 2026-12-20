@@ -1,4 +1,10 @@
 extends RefCounted
+const Editions = preload("res://editions.gd")
+const LIMIT = 6
+var editions = {}
+var tags = {}
+var matches = []
+var flights = {}
 const WINDOW = 12.0
 # Each entry holds its rating and the words used by the Gazette.
 const VEHICLES = {
@@ -11,6 +17,16 @@ const PROPS = {
 	"bottle": 2, "box": 2, "cone": 3, "bin": 4, "chair": 5, "tyre": 6, "flamingo": 7, "trolley": 8
 }
 const ACTIONS = {
+	"wedding": [6, "gets hitched at speed"],
+	"backwards": [5, "says I do in reverse"],
+	"ramp": [8, "jumps the wedding ramp"],
+	"clear": [10, "vaults the cake"],
+	"frosting": [4, "cuts the cake by axle"],
+	"divorce": [7, "shreds divorce papers"],
+	"suite": [9, "parks in the bridal suite"],
+	"bouquet": [6, "tosses the bouquet"],
+	"airthrow": [4, "throws mid-jump"],
+	"dent": [5, "dents a parked vehicle"],
 	"launch": [8, "flies off the pier"],
 	"gator": [12, "lands on an alligator"],
 	"house": [5, "remodels a trailer"],
@@ -123,9 +139,9 @@ func headline():
 	return subject + " " + ", then ".join(verbs)
 
 
-func add(id, prop = ""):
-	if id in actions or actions.size() >= 6:
-		return
+func add(id, prop = "", feat = ""):
+	if id in actions or actions.size() >= LIMIT:
+		return false
 	var car = game.player.vehicle
 	if car:
 		var ride = VEHICLES[car.model]
@@ -136,12 +152,56 @@ func add(id, prop = ""):
 		factors.Dress = 4
 	if burn > 0:
 		factors["On fire"] = 5
-	if prop != "":
+	if prop != "" and "Prop" not in factors:
 		factors.Prop = PROPS.get(prop, 2)
 		prop_name = prop
 	actions.append(id)
 	factors[ACTIONS[id][1]] = ACTIONS[id][0]
+	tags[id] = true
+	if feat != "":
+		tags[feat] = true
+	if car and car.model == "mower":
+		tags["mower_" + id] = true
+	if dressed:
+		tags.Dress = true
+	if burn > 0:
+		tags["On fire"] = true
+	var found = Editions.matches(tags)
+	for edition in found:
+		if edition not in matches:
+			game.say("NEW THIS RUN    /    " + Editions.STORIES[edition][1], 2.6)
+			break
+	matches = found
 	remaining = WINDOW
+	return true
+
+
+# Keep the airborne bonus attached to the same throw, even if another prop
+# gets picked up before the first one lands.
+func toss(item):
+	var airborne = game.player.jumped
+	add("throw", item.kind)
+	if airborne:
+		add("airthrow")
+	flights[item] = {"time": 3.0, "air": airborne, "from": item.position}
+
+
+func landed(item, id, feat):
+	if item in flights:
+		add(id, item.kind, feat if flights[item].air and "airthrow" in actions else "")
+
+
+func track_throws(dt):
+	for item in flights.keys():
+		var flight = flights[item]
+		flight.time -= dt
+		if flight.time <= 0 or game.player.carried == item:
+			flights.erase(item)
+			continue
+		if game.chapel.through_arch(flight.from, item.position):
+			if add("bouquet", item.kind, "pink_bouquet" if item.kind == "flamingo" else ""):
+				game.chapel.celebrate()
+		flight.from = item.position
 
 
 func collision(body):
@@ -186,15 +246,30 @@ func file():
 	if actions.is_empty():
 		return
 	last = {"headline": headline(), "score": score(), "detail": breakdown(), "quote": witness()}
+	for id in matches:
+		var edition = {
+			"headline": Editions.headline(id, tags),
+			"score": score(),
+			"detail": last.detail,
+			"quote": Editions.STORIES[id][4],
+			"edition": id
+		}
+		if not id in editions or editions[id].score < edition.score:
+			editions[id] = edition
+		if id == matches[0]:
+			last = edition
 	history.push_front(last)
 	history.sort_custom(func(a, b): return a.score > b.score)
 	if history.size() > 5:
 		history.resize(5)
 	actions.clear()
+	tags.clear()
+	matches.clear()
+	flights.clear()
 	victims.clear()
 	factors.clear()
 	remaining = 0
-	game.say("GAZETTE   /   %d CRAZY POINTS   •   Tab to read" % last.score)
+	game.say("GAZETTE   /   %d CRAZY POINTS   •   %s to read" % [last.score, Controls.hint("book")])
 	game.audio.cue("press")
 	game.save_game()
 
@@ -206,9 +281,11 @@ func edge(id, on):
 
 
 func advance(dt):
+	track_throws(dt)
 	burn = maxf(0, burn - dt)
 	var p = game.player
-	if Vector2(p.position.x + 14.32, p.position.z - 34.6).length() < 1.7 and burn <= 0:
+	var at_pier = Vector2(p.position.x + 14.32, p.position.z - 34.6).length() < 1.7
+	if (at_pier or p.position.distance_to(game.chapel.BARREL) < 1.75) and burn <= 0:
 		burn = 9
 	flames.visible = burn > 0
 	var car = p.vehicle

@@ -68,7 +68,7 @@ func advance(dt):
 		):
 			remaining = 0
 			game.marker.visible = false
-			game.crazy.add("pool")
+			game.crazy.landed(cone, "pool", "air_pool")
 			game.unlock("pool")
 			reset_cone(false)
 			return

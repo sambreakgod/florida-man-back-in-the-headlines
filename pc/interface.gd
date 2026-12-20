@@ -122,7 +122,7 @@ func home():
 	label(panel, "B R E A K G O D    /    S T U D I O S", 76, 64, 15, AMBER)
 	label(panel, "FLORIDA", 68, 114, 96, CREAM, serif)
 	label(panel, "MAN", 68, 214, 106, AMBER, serif)
-	label(panel, "GATOR CREEK     •     FREE ROAM   /   07", 78, 363, 17)
+	label(panel, "GATOR CREEK     •     FREE ROAM   /   08", 78, 363, 17)
 	button("New Game", 78, 435, new_game).grab_focus()
 	button("Continue", 78, 487, func(): game.start(true)).disabled = not FileAccess.file_exists(
 		game.SAVE

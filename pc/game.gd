@@ -221,6 +221,32 @@ func say(message, seconds = 4):
 	ui.message_time = seconds
 
 
+func on_gesture(index):
+	if index == 2:
+		audio.cue("fart")
+	var witness
+	var closest = INF
+	for actor in residents:
+		var distance = actor.position.distance_to(player.position)
+		if actor.deputy or actor.state not in ["idle", "walk"] or actor.stun > 0:
+			continue
+		if distance > 6 or not clear_line(actor.position, player.position):
+			continue
+		actor.state = "talk"
+		actor.timer = 2.4
+		actor.skin.play("hit" if index == 2 else "stretch", .65)
+		if distance < closest:
+			witness = actor
+			closest = distance
+	if witness and ui.message_time <= 0:
+		var lines = [
+			"Find anything worth keeping?",
+			"That's why we don't share lawn chairs.",
+			"I thought they fixed the septic tank!"
+		]
+		say(witness.title + "   /   " + lines[index], 3)
+
+
 func chat(actor, line):
 	season.visit(actor)
 	say(actor.title + "   /   " + line, 6)

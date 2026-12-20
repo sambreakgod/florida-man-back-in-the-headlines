@@ -14,6 +14,7 @@ func _ready():
 	random.seed = 12345
 	for key in ["step", "launch", "thump", "press", "splash", "motor", "thunder"]:
 		clips[key] = synth(key)
+	clips.fart = preload("res://jimmy_fart.res")
 	for i in 5:
 		var speaker = AudioStreamPlayer.new()
 		add_child(speaker)
@@ -79,7 +80,7 @@ func cue(key):
 	var speaker = channels[channel]
 	channel = (channel + 1) % channels.size()
 	speaker.stream = clips[key]
-	speaker.pitch_scale = random.randf_range(.94, 1.05)
+	speaker.pitch_scale = 1.0 if key == "fart" else random.randf_range(.94, 1.05)
 	speaker.play()
 
 

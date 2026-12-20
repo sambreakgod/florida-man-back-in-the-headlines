@@ -1,17 +1,20 @@
 # Asset replacement and licensing
 
-## Phase 7 player
+## Phase 8 player
 
-The project owner supplied `Tattered_Summer.glb` in a ZIP for use as Jimmy. The SHA-256 of the original GLB is `f85dec4e1af6f2bedcc415b1b115d4eb77b12556855e42a5cc452a11ee1a1a31`. The original file stays outside the repository. The game scene contains a derivative mesh, texture, skeleton and adjusted animation. The upload contained no separate license or attribution statement. The Mixamo-style joint names do not establish licensing. Confirm model, texture and animation redistribution and commercial rights with their creators before commercial release.
+The project owner supplied `Jimmy.glb` and `Jimmy_Fart.wav` in `Jimmy_Animation_Pack.zip`. The SHA-256 of the original GLB is `acdda2f052093af72f55b0ef5f088e50a360441b0c83d065711f938658ae420b`. The original file stays outside the repository. The game scene contains a derivative mesh, texture, skeleton and adjusted animation. The upload contained no separate license or attribution statement. The Mixamo-style joint names do not establish licensing. Confirm model, texture, audio and animation redistribution and commercial rights with their creators before commercial release.
 
-The Blender 4.3 pass reduces 100,000 to 37,999 triangles and limits skinning to four influences. The Godot 4.3 pass stores the 33 bones, a 1536-square texture with mipmaps and the looping clip in `pc/jimmy_model.scn`. Forward displacement is removed from the hip keys. `jimmy_visual.gd` blends the clip with the existing 11-joint procedural motion and converts the T-pose rest axes for the upper arms and elbows.
+The Blender 4.3 pass reduces 100,000 to 37,999 triangles and limits skinning to four influences. The Godot 4.3 pass stores the 57 bones including 24 finger joints, a 1536-square texture with mipmaps and the looping run and three one-shot gestures in `pc/jimmy_model.scn`. Forward displacement is removed from the hip keys. `jimmy_visual.gd` blends the clip with the existing 11-joint procedural motion and converts the T-pose rest axes for the upper arms and elbows.
 
-To regenerate the player from the same source, run from `pc/` on a system with Blender 4.3 and Godot 4.3 on PATH.
+To regenerate the player from the same source, run from `pc/` on a system with Blender 4.3, Godot 4.3 and FFmpeg on PATH.
 
 ```sh
-blender -b --python-exit-code 1 -P ../art_source/jimmy/reduce.py -- /path/to/Tattered_Summer.glb /tmp/jimmy_game.glb
-godot --headless --script "$PWD/../art_source/jimmy/bake.gd" -- /tmp/jimmy_game.glb
+blender -b --python-exit-code 1 -P ../art_source/jimmy/reduce.py -- /path/to/Jimmy.glb /tmp/jimmy_game.glb
+ffmpeg -i /path/to/Jimmy_Fart.wav -ac 1 -ar 44100 -f s16le /tmp/jimmy.pcm
+godot --headless --script "$PWD/../art_source/jimmy/bake.gd" -- /tmp/jimmy_game.glb /tmp/jimmy.pcm
 ```
+
+The WAV is packed in `pc/jimmy_fart.res`. The preview audio begins at frame 467 at 30 fps. The third clip starts at frame 300. Adjust the cue in `pc/jimmy_idle.gd` when replacing that clip. The neutral stance comes from the first frame of the nose pick. All clips use the same hip origin and local axes.
 
 For different assets, verify the animation name, hierarchy, bind transforms, up and forward axes, scale and joint names before baking. Residents still use the reduced MakeHuman mesh and procedural accessories.
 
@@ -50,7 +53,7 @@ Supply base colour, normal and packed occlusion/roughness/metallic maps. Prefer 
 | Content | Origin and status |
 |---|---|
 | Environment geometry, synthesized sound, procedural noise setup, menu illustration, poses and article copy | Created for this project in GDScript. No extracted commercial assets or third-party packs. |
-| Player mesh, texture and run | Owner-supplied source, see Phase 7 provenance above. |
+| Player mesh, texture, clips and fart audio | Owner-supplied source, see Phase 8 provenance above. |
 | Resident mesh and skin weights | CC0 MakeHuman assets by Data Collection AB, Joel Palmius and Jonas Hauquier (2020–2021), adapted as described below. |
 | Fonts | System font lookup with Godot fallback. No system font files redistributed. |
 | Runtime | Godot 4.3 stable, MIT, with bundled third-party components. Distribute the engine [license](https://github.com/godotengine/godot/blob/4.3-stable/LICENSE.txt) and [third-party notices](https://github.com/godotengine/godot/blob/4.3-stable/COPYRIGHT.txt) with builds. |

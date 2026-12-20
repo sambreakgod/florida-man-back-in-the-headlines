@@ -1,8 +1,16 @@
 # Florida Man · PC Edition
 
-BreakGod Studios | Phase 7 gameplay prototype | Godot 4.3 stable, standard GDScript build
+BreakGod Studios | Phase 8 gameplay prototype | Godot 4.3 stable, standard GDScript build
 
 Free roam in Gator Creek. The goal is the biggest single **Crazy Score** and the most outrageous front page. No assigned mission or required route.
+
+## Phase 8 · Jimmy gets bored
+
+![Jimmy picking his nose, scratching and stretching in Gator Creek](docs/jimmy-idles.jpg)
+
+Stand still on foot with empty hands for **5–9 seconds**. Jimmy picks his nose, scratches his backside or yawns, stretches, lets one rip and looks around. Orbit with the mouse for a better view. He cycles through all three in random order. Moving or taking action interrupts him. The sound follows the game volume setting.
+
+Try standing near Burt. Residents within six metres who can see Jimmy may turn and comment. These reactions are just for laughs and award no Crazy Score or wanted stars.
 
 ## Phase 7 · Jimmy on the loose
 

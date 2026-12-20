@@ -59,13 +59,13 @@ func _ready():
 	await ticks(10)
 	check(
 		(
-			p.skin.skeleton.get_bone_count() == 33
-			and p.skin.skeleton.get_child(0).skin.get_bind_count() == 33
+			p.skin.skeleton.get_bone_count() == 57
+			and p.skin.skeleton.get_child(0).skin.get_bind_count() == 57
 		),
 		"skeleton skin bindings"
 	)
 	check(
-		game.audio.clips.size() == 7 and game.audio.clips.motor.get_length() >= .99,
+		game.audio.clips.size() == 8 and game.audio.clips.motor.get_length() >= .99,
 		"sound generation"
 	)
 	check(
@@ -86,7 +86,13 @@ func _ready():
 		"in-place run loop"
 	)
 	await snap("home")
+	var idle = p.skin.idle
+	idle.delay = .01
+	await ticks(3)
+	check(idle.active, "standing still starts an idle")
+	idle.elapsed = 1.0
 	await tap("forward", 41)
+	check(not idle.active and idle.weight == 0, "movement cancels the gesture")
 	check(p.skin.mix > .45, "supplied run blends in during jog")
 	check(p.position.z > 1.5, "walk from bedroom")
 	await tap("jump")
@@ -240,6 +246,7 @@ func _ready():
 	await graphics()
 	game.player.vehicle.exit(true)
 	await ticks(70)
+	test_idles()
 	await dispose_game()
 	await ticks(8)
 	print(failed, " failed")
@@ -662,3 +669,56 @@ func graphics():
 	check(game.park.sun.shadow_enabled and get_viewport().scaling_3d_scale == 1, "high preset")
 	prefs.set_value("video", "high", high)
 	game.ui.apply_video()
+
+
+func test_idles():
+	var p = game.player
+	var idle = p.skin.idle
+	idle.reset()
+	idle.bag.clear()
+	var seen = []
+	for i in 3:
+		idle.delay = 0
+		idle.advance(.6, true)
+		seen.append(idle.index)
+		idle.advance(.2, false)
+	check(0 in seen and 1 in seen and 2 in seen, "every gesture appears before a repeat")
+	var near = game.residents[0]
+	var far = game.residents[1]
+	p.position = Vector3(-11, .1, 6.9)
+	near.position = p.position + Vector3.RIGHT
+	far.position = p.position + Vector3.RIGHT * 8
+	near.state = "idle"
+	far.state = "idle"
+	near.stun = 0
+	game.ui.message_time = 0
+	game.stars = 0
+	var channel = game.audio.channel
+	idle.bag = [2]
+	idle.delay = 0
+	idle.advance(3.5, true)
+	p.skin.animate(.016, 0)
+	var sk = p.skin.skeleton
+	var wrist = sk.get_bone_global_pose(sk.find_bone("mixamorig_LeftHand"))
+	var head = sk.get_bone_global_pose(sk.find_bone("mixamorig_Head"))
+	check((p.skin.axes * (wrist.origin - head.origin)).y > .15, "stretch lifts hand above head")
+	idle.advance(2.05, true)
+	check(game.audio.channel == channel, "no premature audio")
+	idle.advance(.04, true)
+	idle.advance(.12, true)
+	check(
+		(
+			game.audio.channels[channel].stream == game.audio.clips.fart
+			and game.audio.channel == (channel + 1) % game.audio.channels.size()
+		),
+		"preview sound plays once on cue"
+	)
+	check(
+		near.state == "talk" and far.state == "idle" and game.stars == 0,
+		"only local witness responds without alert"
+	)
+	near.state = "fight"
+	game.on_gesture(0)
+	check(near.state == "fight", "gesture leaves combat intact")
+	idle.advance(4, true)
+	check(not idle.active and idle.delay >= 5, "gesture returns to rest")

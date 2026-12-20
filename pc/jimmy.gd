@@ -34,6 +34,7 @@ func _ready():
 	capsule = Art.capsule(self)
 	skin = preload("res://jimmy_visual.gd").new()
 	add_child(skin)
+	skin.idle.gesture.connect(game.on_gesture)
 	arm.spring_length = 3.8
 	arm.shape = SphereShape3D.new()
 	arm.shape.radius = 0.16
@@ -76,10 +77,12 @@ func _physics_process(dt):
 			game.press.open()
 	camera(dt)
 	if game.press.active:
+		skin.idle.reset()
 		game.press.advance(dt)
 		return
 	guide.predict(self, carried, throw_direction())
 	if vehicle:
+		skin.idle.reset()
 		position = vehicle.position
 		if Input.is_action_just_pressed("use"):
 			vehicle.exit()
@@ -157,6 +160,24 @@ func _physics_process(dt):
 		facing = -pivot.basis.z
 		carried.follow(position + Vector3.UP * (0.91 if crouched else 1.2) + facing * 1.05, dt)
 	skin.rotation.y = lerp_angle(skin.rotation.y, atan2(-facing.x, -facing.z), 1 - exp(-18 * dt))
+	skin.idle.advance(
+		dt,
+		(
+			free
+			and is_on_floor()
+			and move.is_zero_approx()
+			and velocity.length() < .1
+			and not crouched
+			and not carried
+			and not vehicle
+			and dodging <= 0
+			and cooldown <= 0
+			and skin.remaining <= 0
+			and game.stars == 0
+			and game.crazy.burn <= 0
+			and not Input.is_action_just_pressed("use")
+		)
+	)
 	skin.animate(
 		dt, Vector2(velocity.x, velocity.z).length(), not is_on_floor(), crouched, carried != null
 	)

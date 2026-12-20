@@ -17,6 +17,8 @@ var chain_panel
 var chain_text
 var fitted_chain = ""
 var chain_page = false
+var garage
+var ride_page = false
 var objective
 var fitted_line = ""
 var stats
@@ -46,7 +48,9 @@ func _ready():
 	hud.add_child(radar)
 	radar.position = Vector2(1053, 499)
 	radar.scale = Vector2(.84, .84)
-	details = label(hud, "", 1052, 450, 14, AMBER)
+	details = label(hud, "", 928, 450, 14, AMBER)
+	details.size = Vector2(320, 45)
+	details.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	rect(hud, 28, 26, 535, 73, Color("10292aed"))
 	rect(hud, 28, 26, 5, 73, AMBER)
 	objective = label(hud, "", 45, 36, 16)
@@ -65,7 +69,7 @@ func _ready():
 	tutorial = label(hud, "", 40, 510, 17)
 	heat = label(hud, "", 1030, 30, 26, AMBER)
 	message = label(hud, "", 40, 554, 19, AMBER)
-	prompt = label(hud, "", 40, 603, 20)
+	prompt = label(hud, "", 40, 603, 18)
 	menu = Control.new()
 	add_child(menu)
 	apply_video()
@@ -118,6 +122,7 @@ func button(words, x, y, callback, width = 352):
 
 
 func begin(next):
+	garage = null
 	if game.press:
 		game.press.close()
 	waiting = ""
@@ -139,7 +144,7 @@ func home():
 	label(panel, "B R E A K G O D    /    S T U D I O S", 76, 64, 15, AMBER)
 	label(panel, "FLORIDA", 68, 114, 96, CREAM, serif)
 	label(panel, "MAN", 68, 214, 106, AMBER, serif)
-	label(panel, "GATOR CREEK     •     FREE ROAM   /   11", 78, 363, 17)
+	label(panel, "GATOR CREEK     •     FREE ROAM   /   12", 78, 363, 17)
 	button("New Game", 78, 435, new_game).grab_focus()
 	button("Continue", 78, 487, func(): game.start(true)).disabled = not FileAccess.file_exists(
 		game.SAVE
@@ -159,6 +164,11 @@ func new_game():
 
 
 func resume():
+	if page == "garage":
+		menu.remove_child(panel)
+		panel.queue_free()
+		panel = null
+		garage = null
 	page = ""
 	menu.hide()
 	hud.visible = not clean_view
@@ -170,6 +180,8 @@ func pause_game():
 	begin("pause")
 	label(panel, "Gator Creek", 78, 90, 72, CREAM, serif)
 	button("Resume", 80, 250, resume).grab_focus()
+	var gear = button("Garage & wardrobe", 485, 452, open_garage)
+	gear.get_theme_stylebox("normal").bg_color = Color("96532c")
 	button(
 		"Change into dress   ×4" if not game.crazy.dressed else "Change into shorts",
 		485,
@@ -250,33 +262,82 @@ func visit_market():
 	resume()
 
 
+func open_garage():
+	begin("garage")
+	garage = preload("res://garage.gd").new()
+	panel.add_child(garage)
+	garage.setup(self)
+
+
 func change_outfit():
-	game.crazy.dressed = not game.crazy.dressed
-	game.crazy.dress.visible = game.crazy.dressed
+	game.crazy.file()
+	game.crazy.wear("shorts" if game.crazy.dressed else "dress")
 	pause_game()
 
 
 func ride(wedding = false):
-	if not game.press.ready_to_shoot():
-		return
-	game.crazy.file()
-	var mower = game.fleet[3]
-	mower.position = game.chapel.START if wedding else Vector3(-13, .1, 30)
-	mower.rotation = Vector3(0, -PI / 2 if wedding else PI, 0)
-	mower.damage = 0
-	mower.turn = 0
-	mower.suspension.offset = Vector3.ZERO
-	mower.suspension.impulse = Vector3.ZERO
-	mower.suspension.last_speed = 0.
-	if wedding:
+	if game.press.ready_to_shoot():
+		var pad = "Chapel" if wedding else "Pier"
+		if can_start("mower", pad):
+			game.crazy.file()
+			launch_ride("mower", pad)
+		else:
+			game.say("Starting spot blocked. Move the vehicle or use the garage.")
+			resume()
+
+
+func pad_position(pad):
+	match pad:
+		"Chapel":
+			return game.chapel.START
+		"Poolside":
+			return Vector3(16, .1, 34.45)
+	return Vector3(-13, .1, 30)
+
+
+func can_start(model, pad):
+	var point = pad_position(pad)
+	for other in game.fleet:
+		if (
+			other.model != model
+			and point.distance_to(other.position) < (2.3 if other.open_seat else 3.65)
+		):
+			return false
+	return true
+
+
+func launch_ride(model, pad):
+	var car = game.fleet.filter(func(v): return v.model == model).front()
+	car.position = pad_position(pad)
+	car.rotation = Vector3(0, {"Chapel": -PI / 2, "Poolside": 0., "Pier": PI}[pad], 0)
+	car.damage = 0
+	car.turn = 0
+	car.suspension.offset = Vector3.ZERO
+	car.suspension.impulse = Vector3.ZERO
+	car.suspension.last_speed = 0.
+	car.velocity = Vector3.ZERO
+	car.speed = 0
+	car.air = 0
+	if car.power:
+		car.power.reset()
+	game.season.waypoint = ""
+	if pad == "Chapel":
 		game.chapel.reset_course()
-		game.season.waypoint = ""
 		game.say("WEDDING RUN    /    Hold ↑ through the arch and over the cake.", 2.1)
-	mower.velocity = Vector3.ZERO
-	mower.speed = 0
-	mower.air = 0
-	game.player.position = mower.position
-	mower.interact(game.player)
+	if model == "rocket":
+		game.say(
+			(
+				Controls.hint("toss")
+				+ "    /    Boost now. "
+				+ Controls.hint("jump")
+				+ " cuts the engine."
+			),
+			3.
+		)
+	if model == "throne":
+		game.say(Controls.hint("toss") + "    /    Flush at a stall from up to 5 m away.", 3.)
+	game.player.position = car.position
+	car.interact(game.player)
 	game.player.pivot.rotation.y = game.player.yaw
 	resume()
 
@@ -299,13 +360,13 @@ func quit():
 
 
 func back():
-	if page == "settings" or page == "confirm":
+	if page in ["settings", "confirm", "garage"]:
 		if game.player:
 			pause_game()
 		else:
 			home()
 	elif page == "special":
-		archive(chain_page)
+		archive(chain_page, ride_page)
 	elif page in ["article", "archive"]:
 		book()
 	elif game.player:
@@ -491,7 +552,7 @@ func book():
 		)
 		label(
 			panel,
-			"Esc opens the wardrobe and the leopard mower. Go 12 seconds without a new stunt to file.",
+			"Esc opens the garage and wardrobe. Go 12 seconds without a new stunt to file.",
 			80,
 			318,
 			19
@@ -519,23 +580,32 @@ func print_run():
 	read_story(game.crazy.last)
 
 
-func archive(chains = false):
+func archive(chains = false, rides = false):
+	ride_page = rides
 	chain_page = chains
 	begin("archive")
 	var c = game.crazy
-	var catalog = c.Editions.CHAIN_STORIES if chains else c.Editions.STORIES
+	var catalog = (
+		c.Editions.RIDE_STORIES
+		if rides
+		else (c.Editions.CHAIN_STORIES if chains else c.Editions.STORIES)
+	)
 	var collected = 0
 	for id in catalog:
 		if id in c.editions:
 			collected += 1
-	label(panel, "Chain reactions" if chains else "Special editions", 68, 25, 52, CREAM, serif)
-	button(
-		"←   Stunt editions" if chains else "Chain reactions   →",
-		886,
-		42,
-		archive.bind(not chains),
-		320
+	label(
+		panel,
+		"Garage editions" if rides else ("Chain reactions" if chains else "Special editions"),
+		68,
+		25,
+		52,
+		CREAM,
+		serif
 	)
+	button("Stunts", 633, 42, archive, 158)
+	button("Chain reactions", 804, 42, archive.bind(true), 219)
+	button("Garage", 1036, 42, archive.bind(false, true), 161)
 	label(
 		panel,
 		"GATOR CREEK GAZETTE    /    %02d OF %02d IN PRINT" % [collected, catalog.size()],
@@ -547,9 +617,13 @@ func archive(chains = false):
 	label(
 		panel,
 		(
-			"Start with one hit. Each extra stand doubles the chain bonus up to ×32."
-			if chains
-			else "Chain up to six different stunts. Print now or wait 12 seconds after the last one."
+			"Choose a ride and outfit in the garage. Use your throw button for its special move."
+			if rides
+			else (
+				"Start with one hit. Each extra stand doubles the chain bonus up to ×32."
+				if chains
+				else "Chain up to six different stunts. Print now or wait 12 seconds after the last one."
+			)
 		),
 		72,
 		130,
@@ -558,7 +632,7 @@ func archive(chains = false):
 	for i in catalog.size():
 		var id = catalog.keys()[i]
 		var entry = catalog[id]
-		var rows = 4 if chains else 5
+		var rows = 4 if chains or rides else 5
 		var x = 72 + 580 * (i / rows)
 		var y = 177 + 84 * (i % rows)
 		var story = c.editions.get(id)
@@ -566,7 +640,7 @@ func archive(chains = false):
 		rect(card, 0, 0, 5, 74, Color("9d372b") if story else Color("58716a"))
 		label(
 			card,
-			"%02d    %s" % [i + (11 if chains else 1), entry[1]],
+			"%02d    %s" % [i + (19 if rides else (11 if chains else 1)), entry[1]],
 			15,
 			8,
 			19,
@@ -581,6 +655,15 @@ func archive(chains = false):
 			read.size.y = 34
 		elif id in c.matches:
 			label(card, "IN PROGRESS", 409, 11, 14, AMBER)
+	if rides:
+		label(panel, "ESC    /    GARAGE & WARDROBE", 72, 535, 16, AMBER)
+		label(
+			panel,
+			"Try a chicken at the chapel, or take a king and a porcelain throne to the pool.",
+			72,
+			566,
+			18
+		)
 	if chains:
 		label(panel, "ESC    /    SWAP MEET", 72, 535, 16, AMBER)
 		label(
@@ -638,7 +721,7 @@ func read_story(story, from_archive = false):
 			"Back to editions" if from_archive else "Back to scores",
 			464,
 			625,
-			archive.bind(chain_page) if from_archive else book
+			archive.bind(chain_page, ride_page) if from_archive else book
 		)
 		. grab_focus()
 	)
@@ -867,8 +950,8 @@ func _process(dt):
 	var modifiers = []
 	if p.vehicle:
 		modifiers.append("Ride ×%d" % c.VEHICLES[p.vehicle.model][0])
-	if c.dressed:
-		modifiers.append("Dress ×4")
+	if c.look != "shorts":
+		modifiers.append("%s ×%d" % [c.look.capitalize(), c.LOOKS[c.look][1]])
 	if c.burn > 0:
 		modifiers.append("Fire ×5")
 	details.text += "\n" + "   ".join(modifiers)
@@ -907,13 +990,15 @@ func _process(dt):
 		prompt.text = (
 			"%s   •   %d km/h    /    Damage %d%%    /    %s  Brake    %s  Exit"
 			% [
-				p.vehicle.model.capitalize(),
+				p.vehicle.title(),
 				abs(p.vehicle.speed) * 3.6,
 				p.vehicle.damage,
 				Controls.hint("jump"),
 				Controls.hint("use")
 			]
 		)
+		if p.vehicle.power:
+			prompt.text += "    /    " + p.vehicle.power.hint()
 	elif p.carried:
 		if (
 			p.carried.kind == "tyre"

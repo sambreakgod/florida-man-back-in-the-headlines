@@ -28,6 +28,9 @@ func snap(id):
 	if DisplayServer.get_name() == "headless":
 		return
 	RenderingServer.render_loop_enabled = true
+	if game.ui.page == "garage":
+		# Render the showroom's SubViewport before reading its texture.
+		await RenderingServer.frame_post_draw
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("user://" + id + ".png")
 
@@ -254,6 +257,7 @@ func _ready():
 	test_motion()
 	await phase_ten()
 	await phase_eleven()
+	await phase_twelve()
 	await dispose_game()
 	await ticks(8)
 	print(failed, " failed")
@@ -1121,3 +1125,183 @@ func phase_eleven():
 	await ticks(5)
 	await snap("all_chain_stories")
 	game.ui.resume()
+
+
+func phase_twelve():
+	await dispose_game()
+	await ticks(4)
+	spawn_game()
+	game.start(false)
+	await ticks(6)
+	var ui = game.ui
+	var p = game.player
+	var c = game.crazy
+	for parked in game.fleet.slice(3):
+		check(
+			not parked.test_move(parked.global_transform, Vector3.ZERO),
+			parked.title() + " parked clear of obstacles"
+		)
+	ui.pause_game()
+	await snap("garage_menu")
+	ui.open_garage()
+	var g = ui.garage
+	g.pick("look", "chicken")
+	g.pick("ride", "rocket")
+	g.pick("pad", "Chapel")
+	await ticks(10)
+	await snap("garage_chicken")
+	check(
+		c.look == "shorts" and not p.vehicle and g.rider.clothes.active == "chicken",
+		"outfit preview separate from Jimmy"
+	)
+	g.toggle()
+	await ticks(3)
+	await snap("coop")
+	g.apply(true)
+	await ticks(9)
+	var car = p.vehicle
+	check(
+		car == game.fleet[4] and p.skin.seated and p.skin.visible and c.look == "chicken",
+		"seated in rocket trolley"
+	)
+	await tap("toss")
+	await ticks(63)
+	await snap("boost")
+	check(car.speed > 16 and car.power.boost > 0, "trolley accelerates with rocket boost")
+	await ticks(63)
+	await snap("flight")
+	await ticks(10)
+	check("chicken_cake" in c.matches and c.score() == 26460000, "boosted chicken wedding jump")
+	for i in 60:
+		if car.position.x > 8.5:
+			break
+		await ticks(1)
+	await tap("jump", 100)
+	check("suite" in c.actions and c.score() == 1666980000, "park boosted trolley in honeymoon bay")
+	await snap("trolley_stop")
+	check(car.power.boost == 0 and car.speed == 0, "brake stops rocket")
+	c.file()
+	check(
+		"honeymoon suite" in c.last.headline and c.last.edition == "chicken_cake",
+		"lead headline reflects the parking finish"
+	)
+	car.exit()
+	await ticks(15)
+	check(p.vehicle == null and p.skin.visible and not p.skin.seated, "exit trolley")
+	# Start the second combo without residual fire from the chapel.
+	await dispose_game()
+	await ticks(4)
+	spawn_game()
+	game.start(true)
+	await ticks(8)
+	p = game.player
+	ui = game.ui
+	c = game.crazy
+	check(
+		c.look == "chicken" and p.skin.clothes.active == c.look and "chicken_cake" in c.editions,
+		"restore chicken and cake edition"
+	)
+	ui.pause_game()
+	ui.open_garage()
+	g = ui.garage
+	g.pick("ride", "throne")
+	g.pick("look", "king")
+	g.pick("pad", "Poolside")
+	await ticks(8)
+	await snap("garage_king")
+	g.toggle()
+	await ticks(3)
+	await snap("regalia")
+	g.apply(true)
+	car = p.vehicle
+	await ticks(5)
+	check(car == game.fleet[5] and c.look == "king", "seated on porcelain throne")
+	await tap("toss")
+	await ticks(24)
+	await snap("flush")
+	check("royal_flush" in c.matches and c.score() == 5184000, "royal flush chain")
+	var cd = car.power.cooldown
+	await tap("toss")
+	check(car.power.cooldown < cd and c.score() == 5184000, "flush recharge blocks repeat")
+	await ticks(87)
+	ui.book()
+	ui.print_run()
+	await ticks(24)
+	await snap("royal_page")
+	ui.archive(false, true)
+	await ticks(4)
+	await snap("rides_archive")
+	ui.resume()
+	check(not ui.can_start("rocket", "Poolside"), "occupied pad blocks another ride")
+	await dispose_game()
+	await ticks(4)
+	spawn_game()
+	game.start(true)
+	await ticks(8)
+	p = game.player
+	ui = game.ui
+	c = game.crazy
+	ui.pause_game()
+	ui.open_garage()
+	g = ui.garage
+	check(
+		g.ride == "throne" and g.look == "king" and c.editions.has("royal_flush"),
+		"restore garage choices and Royal flush"
+	)
+	g.pick("look", "chicken")
+	ui.back()
+	check(c.look == "king" and ui.page == "pause", "cancel preview without changing outfit")
+	ui.open_garage()
+	g = ui.garage
+	g.pick("look", "chicken")
+	g.apply(false)
+	check(not p.vehicle and c.look == "chicken" and not get_tree().paused, "wear outfit on foot")
+	await trick_shot(game.props[2], Vector3(6, .08, 2.3), PI, -.35)
+	check(
+		c.factors.get("Flight school") == 5 and "chicken_throw" in c.matches,
+		"flying chicken throw on foot"
+	)
+	c.file()
+	ui.pause_game()
+	ui.open_garage()
+	g = ui.garage
+	g.pick("ride", "rocket")
+	g.pick("pad", "Pier")
+	g.apply(true)
+	check(p.vehicle == game.fleet[4], "trolley starts at pier")
+	await tap("toss", 70)
+	check("waterfront" in c.matches and c.factors.get("Flight school") == 5, "boost off pier")
+	await tap("jump", 94)
+	c.file()
+	if p.vehicle:
+		p.vehicle.exit(true)
+	await ticks(5)
+	ui.launch_ride("throne", "Chapel")
+	await tap("toss")
+	check(not c.actions and p.vehicle.power.cooldown > 0, "missed flush has no points")
+	p.vehicle.exit()
+	await ticks(5)
+	ui.pause_game()
+	ui.open_garage()
+	g = ui.garage
+	g.pick("ride", "rocket")
+	g.pick("pad", "Chapel")
+	g.apply(true)
+	check(ui.page == "garage" and p.vehicle == null, "blocked spot leaves preview open")
+	g.pick("pad", "Poolside")
+	g.apply(true)
+	await ticks(5)
+	await tap("toss", 48)
+	check(
+		"express" in c.matches and c.factors.get("Turbo stunt") == 7, "boosted trolley hits stall"
+	)
+	await tap("jump", 7)
+	check(p.vehicle.power.boost == 0 and p.vehicle.power.cooldown > 0, "brake cuts boost early")
+	c.file()
+	check(
+		c.Editions.RIDE_STORIES.keys().all(func(id): return id in c.editions),
+		"file all seven garage stories"
+	)
+	# Let the remaining fuses settle before retiring the sound channels.
+	await tap("jump", 95)
+	await ticks(15)

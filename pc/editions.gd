@@ -1,6 +1,64 @@
 extends RefCounted
 # Archive IDs are save keys. Most specific lead story wins the front page.
 # A single run may still collect several different editions.
+const RIDE_STORIES = {
+	"royal_flush":
+	[
+		["royal_flush"],
+		"Royal flush",
+		"King on a throne. Flush three linked stalls.",
+		"Florida Man flushes three businesses from his throne, declares himself king of the county",
+		"The council voted to recognise Jimmy’s seat but refused to lift the lid."
+	],
+	"chicken_cake":
+	[
+		["chicken_clear", "boost_ramp"],
+		"Poultry in motion",
+		"Chicken suit. Boost off the ramp and clear the cake.",
+		"Florida Man crosses road in chicken suit, flies over wedding cake in rocket trolley",
+		"Asked why he crossed, Jimmy pointed out that the parking was free on the other side."
+	],
+	"express":
+	[
+		["express"],
+		"Express checkout",
+		"Boost the trolley straight into a stand.",
+		"Florida Man returns shopping trolley at speed, takes entire produce section with him",
+		"The cashier confirmed Jimmy had fewer than ten items when he started."
+	],
+	"waterfront":
+	[
+		["boost_launch"],
+		"Pier pressure",
+		"Fire the trolley boosters off the pier.",
+		"Florida Man puts shopping trolley into orbit, still wants his deposit back",
+		"The tracking number currently puts the delivery somewhere over the swamp."
+	],
+	"crown":
+	[
+		["royal_chain"],
+		"Royal decree",
+		"As king, break three stands in one reaction.",
+		"Florida Man crowns himself king, immediately abolishes local commerce",
+		"“I thought I was cutting a ribbon,” said Jimmy."
+	],
+	"chicken_throw":
+	[
+		["chicken_airthrow"],
+		"Fowl play",
+		"Throw a prop in mid-air as a chicken.",
+		"Florida Man in chicken suit lays first airborne littering charge",
+		"The sheriff declined to speculate on which came first."
+	],
+	"flush":
+	[
+		["flush"],
+		"Plumbing emergency",
+		"Hit a stall with the throne’s water jet.",
+		"Florida Man installs outdoor plumbing at market without permission",
+		"“Technically it is a public convenience,” the owner conceded."
+	]
+}
 const CHAIN_STORIES = {
 	"spare":
 	[
@@ -152,16 +210,20 @@ const STORIES = {
 
 
 static func story(id):
-	return CHAIN_STORIES[id] if id in CHAIN_STORIES else STORIES[id]
+	return (
+		RIDE_STORIES[id]
+		if id in RIDE_STORIES
+		else (CHAIN_STORIES[id] if id in CHAIN_STORIES else STORIES[id])
+	)
 
 
 static func total():
-	return STORIES.size() + CHAIN_STORIES.size()
+	return STORIES.size() + CHAIN_STORIES.size() + RIDE_STORIES.size()
 
 
 static func matches(tags):
 	var found = []
-	for section in [CHAIN_STORIES, STORIES]:
+	for section in [RIDE_STORIES, CHAIN_STORIES, STORIES]:
 		for id in section:
 			if tags.has_all(section[id][0]):
 				found.append(id)
@@ -169,6 +231,10 @@ static func matches(tags):
 
 
 static func headline(id, tags):
+	if id == "royal_flush" and "On fire" in tags:
+		return "Florida Man on fire flushes three businesses from his throne, forgets to put himself out"
+	if id == "chicken_cake" and "suite" in tags:
+		return "Florida Man flies over wedding cake in chicken suit, parks shopping trolley in honeymoon suite"
 	if id == "market_day" and "flamingo_market" in tags:
 		return "Florida Man shuts down five businesses with one plastic flamingo, wins efficiency award"
 	if id == "market_day" and "kick_market" in tags:

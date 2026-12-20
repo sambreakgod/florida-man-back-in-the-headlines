@@ -1,5 +1,13 @@
 # Asset replacement and licensing
 
+## Phase 12 garage and costumes
+
+The two rides, turntable, accessories, effects and scoring text are original procedural work. They reuse the existing surface library, audio cues and Jimmy rig. No additional art downloads or paid plugins are needed. The rights checks for Jimmy and existing media below still apply. `docs/garage.webp` is a capture from `art_source/garage.gd`.
+
+- `pc/odd_rides.gd` builds the rocket trolley and porcelain throne for `truck.tscn`. Keep +Y up and −Z forward. The collision box is 1.34 × 1.13 × 2.01 m. Keep the four rolling wheel pivots, steering column, nozzle emitters and flush lever separate. The non-rolling visuals move with the chassis. Check the seat at local Z +0.46 m and the two front grips against Jimmy.
+- `pc/costumes.gd` fits accessories to Jimmy’s Mixamo head, upper spine and feet with bone attachments. Map the sockets again when changing rigs. Fit the cape and wings in standing, jumping and seated poses, then verify both preview modes in `pc/garage.gd`. The showroom uses a separate 3D world and the same ride and character builders.
+- Preserve the saved ride and outfit keys in `game.gd` and the seven `RIDE_STORIES` keys in `editions.gd`. Edit the rates in `crazy.gd` and `costumes.gd` together with the menu hints, documentation and score tests. Check all three start positions after changing vehicle dimensions.
+
 ## Phase 11 swap meet
 
 The market uses new procedural geometry, an original spark shader, synthesized audio and the existing material library, flamingo and tyre. There are no new external assets or plugins. `docs/market.webp` is a capture of the game using `art_source/market.gd`. Existing asset permissions still apply.
@@ -7,7 +15,7 @@ The market uses new procedural geometry, an original spark shader, synthesized a
 - `pc/market.gd` sets locations, pressure radii, fuse delays and restocking. The first child of each stand is a box collider. The second is its visual pivot. Keep the local front at +Z and the prototype footprint at 1.58 × 0.99 m or revise collision, clearance and aiming tests together.
 - Replace `market_art.gd` meshes under the pivot. Keep projectile visuals attached to the fruit body and treat loose boards as debris. The scene batching pass groups repeated meshes under the same parent. Use the existing Art mesh dimensions when batching, or exclude bespoke geometry with a material override.
 - `flare.gdshader` draws velocity-aligned sparks. `sound.gd` produces the splat, fizz and firework cues. These effects do not determine what gets hit.
-- Add special edition recipes to `CHAIN_STORIES` in `editions.gd` and keep the save keys stable. The chain page has room for eight entries. Run the full smoke scene after moving stalls, altering impulse strengths or changing the two-page archive.
+- Add special edition recipes to `CHAIN_STORIES` in `editions.gd` and keep the save keys stable. The chain page has room for eight entries. Run the full smoke scene after moving stalls, altering impulse strengths or changing the archive.
 
 ## Phase 10 wedding strip and special editions
 
@@ -112,4 +120,4 @@ The wildlife, pier, reeds and ripples in `pc/wildlife.gd` are original procedura
 
 ## Free roam
 
-The mower and spots in `truck.gd`, dress and fire particles in `crazy.gd`, and fishing overlay in `fishing.gd` are original procedural placeholders. Replace the mower visuals in `build_mower` while keeping hood and wheel references. Replace the dress with a skinned garment attached to Jimmy. The headline image is an in-engine screenshot. No external headline generator or new third-party assets are used.
+The mower and spots in `truck.gd`, dress in `costumes.gd`, fire particles in `crazy.gd`, and fishing overlay in `fishing.gd` are original procedural placeholders. Replace the mower visuals in `build_mower` while keeping hood and wheel references. Replace the dress with a skinned garment attached to Jimmy. The headline image is an in-engine screenshot. No external headline generator or new third-party assets are used.

@@ -11,6 +11,8 @@ var chain_line = ""
 const WINDOW = 12.0
 # Each entry holds its rating and the words used by the Gazette.
 const VEHICLES = {
+	"rocket": [35, "rocket trolley"],
+	"throne": [30, "porcelain throne"],
 	"sedan": [10, "sedan"],
 	"pickup": [15, "pickup"],
 	"van": [20, "delivery van"],
@@ -20,6 +22,7 @@ const PROPS = {
 	"bottle": 2, "box": 2, "cone": 3, "bin": 4, "chair": 5, "tyre": 6, "flamingo": 7, "trolley": 8
 }
 const ACTIONS = {
+	"flush": [8, "flushes a stall"],
 	"melons": [5, "launches a melon"],
 	"fizz": [6, "shakes the soda stand"],
 	"rockets": [9, "starts a fireworks show"],
@@ -53,7 +56,12 @@ const ACTIONS = {
 	"paradise": [4, "birds Burt’s yard"]
 }
 var game
-var dressed = false
+const LOOKS = preload("res://costumes.gd").LOOKS
+var favorite = "rocket"
+var look = "shorts"
+var dressed:
+	get:
+		return look == "dress"
 var burn = 0.0
 var dress
 var flames
@@ -70,22 +78,18 @@ var prop_name = ""
 
 func setup(world):
 	game = world
-	dress = Art.joint(game.player.skin.outfit, Vector3.ZERO)
-	var skirt = MeshInstance3D.new()
-	skirt.mesh = CylinderMesh.new()
-	skirt.mesh.top_radius = .205
-	skirt.mesh.bottom_radius = .37
-	skirt.mesh.height = .56
-	skirt.mesh.material = Art.material("a23556")
-	skirt.position.y = .79
-	dress.add_child(skirt)
-	Art.piece(dress, Vector3(0, 1.2, 0), Vector3(.52, .59, .43), "a23556", "egg")
-	dress.hide()
+	dress = game.player.skin.clothes.items.dress
 	flames = flame(game.player, Vector3(0, .95, 0))
 	flames.hide()
 	Art.piece(game, Vector3(-14.32, .47, 34.6), Vector3(.65, .94, .65), "7f412b", "tube")
 	flame(game, Vector3(-14.32, 1, 34.6))
 	Art.sign(game, Vector3(-11.6, 1.3, 35), "BRIDGE OUT", .004).rotation.y = PI
+
+
+func wear(id):
+	var skin = game.player.skin
+	skin.clothes.wear(skin, id)
+	look = skin.clothes.active
 
 
 func flame(parent, at):
@@ -132,6 +136,10 @@ func headline():
 	var subject = "Florida Man"
 	if "Dress" in factors:
 		subject += " in a dress"
+	elif "County chicken" in factors:
+		subject += " dressed as a chicken"
+	elif "Trailer king" in factors:
+		subject += " wearing a crown"
 	if "On fire" in factors:
 		subject += " on fire"
 	var verbs = []
@@ -154,8 +162,8 @@ func add(id, prop = "", feat = ""):
 		if ride[0] > factors.get("Vehicle", 0):
 			factors.Vehicle = ride[0]
 			vehicle_name = ride[1]
-	if dressed:
-		factors.Dress = 4
+	if look != "shorts":
+		factors["Dress" if dressed else LOOKS[look][0]] = LOOKS[look][1]
 	if burn > 0:
 		factors["On fire"] = 5
 	if prop != "" and "Prop" not in factors:
@@ -166,8 +174,14 @@ func add(id, prop = "", feat = ""):
 	tags[id] = true
 	if feat != "":
 		tags[feat] = true
-	if car and car.model == "mower":
-		tags["mower_" + id] = true
+	if car:
+		tags[car.model + "_" + id] = true
+		if car.power and car.power.boost > 0 and (id in ["launch", "ramp"] or feat == "express"):
+			factors["Turbo stunt"] = 7
+			tags["boost_" + id] = true
+	if look == "chicken" and id in ["launch", "clear", "airthrow"]:
+		factors["Flight school"] = 5
+		tags["chicken_" + id] = true
 	if dressed:
 		tags.Dress = true
 	if burn > 0:
@@ -191,7 +205,8 @@ func update_editions():
 func link(chain, kind, via):
 	if chain.run != run_id:
 		return
-	if kind not in actions and not add(kind):
+	var feat = "express" if via == "booster" else ""
+	if kind not in actions and not add(kind, "", feat):
 		return
 	var length = chain.path.size()
 	if length > chain_length and length <= 6:
@@ -205,6 +220,11 @@ func link(chain, kind, via):
 		if length >= 2:
 			factors["Chain"] = 1 << (length - 1)
 			remaining = WINDOW
+	if length >= 3 and chain.look == "king" and look == "king":
+		factors["Royal decree"] = 4
+		tags.royal_chain = true
+		if chain.source == "flush" and "flush" in actions:
+			tags.royal_flush = true
 	if length >= 2:
 		if chain.source == "flamingo":
 			tags.pink_chain = true

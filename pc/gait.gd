@@ -14,17 +14,22 @@ var step_length = 0.0
 var support = .56
 var swing = 0.0
 var sway = 0.0
+var player_profile = false
 
 
 func advance(dt, speed, air, crouch, landing):
-	pace = lerpf(pace, clampf(speed, 0, 6), 1 - exp(-dt * 18))
+	pace = lerpf(pace, clampf(speed, 0, 7.2 if player_profile else 6.), 1 - exp(-dt * 18))
 	var run = smoothstep(1.8, 4.2, pace)
 	weight = smoothstep(.02, .85, pace)
 	flight = move_toward(flight, float(air), dt * 9)
 	step_length = (.48 + .16 * minf(1., pace / 1.65) + .52 * run) * (1. - .23 * crouch)
 	support = .55 - .23 * run
+	if player_profile:
+		# Shorter steps at walking pace fit Jimmy's shorter imported legs.
+		step_length *= lerpf(.88, 1.23, run) + .27 * smoothstep(4.2, 7.2, pace)
+		support = lerpf(.62, .34, run)
 	var old = cycle
-	cycle = fposmod(cycle + minf(speed / (step_length * 2.), 2.45) * dt, 1.)
+	cycle = fposmod(cycle + minf(speed / (step_length * 2.), 3.2 if player_profile else 2.45) * dt, 1.)
 	contact = not air and int(old * 2) != int(cycle * 2) and weight > .3
 	swing = cos(TAU * cycle) * weight
 	sway = sin(TAU * cycle) * weight

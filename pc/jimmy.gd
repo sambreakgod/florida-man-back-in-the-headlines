@@ -157,6 +157,7 @@ func _physics_process(dt):
 		if move.length() > 0.1 and cooldown <= 0:
 			facing = dir.normalized()
 	velocity.y -= 17 * dt
+	var before_move = global_position
 	move_and_slide()
 	if is_on_floor():
 		jumped = false
@@ -164,7 +165,14 @@ func _physics_process(dt):
 		game.respawn()
 	if carried:
 		facing = -pivot.basis.z
+	var before_turn = skin.rotation.y
 	skin.rotation.y = lerp_angle(skin.rotation.y, atan2(-facing.x, -facing.z), 1 - exp(-18 * dt))
+	skin.sample_ground(
+		global_position - before_move,
+		angle_difference(before_turn, skin.rotation.y) / dt,
+		get_world_3d().direct_space_state,
+		global_position.y
+	)
 	skin.idle.advance(
 		dt,
 		(

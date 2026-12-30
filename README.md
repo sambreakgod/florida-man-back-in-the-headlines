@@ -1,8 +1,19 @@
 # Florida Man · PC Edition
 
-BreakGod Studios | Phase 12 gameplay prototype | Godot 4.3 stable, standard GDScript build
+BreakGod Studios | Phase 13 gameplay prototype | Godot 4.3 stable, standard GDScript build
 
 Free roam in Gator Creek. The goal is the biggest single **Crazy Score** and the most outrageous front page. No assigned mission or required route.
+
+## Phase 13 · Jimmy's walk
+
+Hold **Alt + WASD** or use the arrow keys to walk. Release Alt with WASD for a jog,
+then hold Shift to sprint with Jimmy's original drunken run. Walk along the
+road, reverse direction, crouch, jump and stop. The walk now responds to actual
+capsule displacement; the walk and run share foot-contact timing and blend
+gradually as speed changes. Jimmy's torso banks slightly into turns and leans
+as he speeds up or slows down. His planted feet receive bounded, terrain-aware
+pose corrections while walking. The original mesh, rig, idle gestures, outfits,
+combat, vehicle handling, scores and saves are unchanged.
 
 ## Phase 12 · Moe’s garage
 

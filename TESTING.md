@@ -39,7 +39,7 @@ godot --headless --main-pack build/FloridaMan.pck --quit-after 5
 
 ## Export universal macOS
 
-Install the official 4.3 stable macOS template. From `pc`, run `godot --headless --export-release macOS build/FloridaMan-Phase12-Mac.zip` after creating the build directory. Include the engine notices alongside the app. The preset enables ETC2/ASTC imports and uses ad hoc signing without Apple notarization. Extract on a Mac, open the .app and test Continue with a backed-up Phase 1 save. Test both CPU architectures and Mac keyboard, mouse, sound, camera capture and fullscreen before release.
+Install the official 4.3 stable macOS template. From `pc`, run `godot --headless --export-release macOS build/FloridaMan-Phase13-Mac.zip` after creating the build directory. Include the engine notices alongside the app. The preset enables ETC2/ASTC imports and uses ad hoc signing without Apple notarization. Extract on a Mac, open the .app and test Continue with a backed-up Phase 1 save. Test both CPU architectures and Mac keyboard, mouse, sound, camera capture and fullscreen before release.
 
 ## Phase 4 photo verification
 
@@ -128,3 +128,34 @@ ffmpeg -framerate 15 -i /tmp/gator-garage/%03d.png -frames:v 183 -c:v libwebp_an
 ```
 
 Godot 4.3 on Linux passed 212 headless and 219 rendered checks with Mesa software rendering and dummy audio. V-sync was unavailable. A separate check used synthetic mouse clicks and Escape, Q and Tab key events from New Game through printing Royal Flush. The Phase 11 checkpoint retained the dress, 483,840-point best and three market editions before adding four more at the pool. The universal Mac and Windows x86-64 archives passed integrity checks. Each exported game pack reproduced Royal Flush in Linux Godot. Native executables, physical controls, audio quality and laptop performance remain unverified.
+
+
+## Phase 13 locomotion
+
+Run from the repository root with Godot 4.3 stable:
+
+```sh
+godot --headless --path pc --fixed-fps 60 --script res://locomotion_test.gd
+```
+
+The independent fixture uses a separate test save and real movement inputs on
+a straight road. Expect 16 passes and zero failures. It measures planting
+activity and bounded horizontal ankle error before/after correction; checks
+walk, jog, sprint, idle, crouch, jump, sharp reversal, and stamina; and verifies
+that the imported clip does not advance while standing. The numerical check
+does not establish visual quality on all terrain.
+
+Repeat the route in the graphical game using a physical keyboard or
+controller. Orbit around Jimmy's boots and inspect both sides at slow walk,
+during acceleration and braking, and when reversing. Try shallow steps,
+uneven ground, carrying, combat, the three idle gestures and the garage
+preview. The original integrated suite still expects 212 headless or 219
+rendered checks. Native hardware and graphical animation quality need manual QA.
+
+The Phase 13 fixture passed all 16 checks using Godot 4.3 stable on Linux.
+Across the eligible planted-foot samples in this straight-road fixture, the
+sum of horizontal ankle-to-anchor errors decreased from 14.40 to 3.90
+metres (about 73%); these are sums across frames, not a single stride's
+distance. The largest sampled correction was 0.160 m. A graphical test
+display was unavailable, so the result is limited to the numerical fixture
+and headless regression checks, not a native Windows/macOS visual review.

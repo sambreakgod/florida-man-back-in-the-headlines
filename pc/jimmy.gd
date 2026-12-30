@@ -202,6 +202,8 @@ func _physics_process(dt):
 
 
 func handle_actions():
+	if game.news.bin_action():
+		return
 	target = game.nearest()
 	if carried:
 		if Input.is_action_just_pressed("use"):

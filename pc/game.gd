@@ -31,6 +31,7 @@ var audio = preload("res://sound.gd").new()
 var ui
 var chapel
 var market
+var news
 var crazy = preload("res://crazy.gd").new()
 var articles = []
 var clock = 0.0
@@ -147,11 +148,14 @@ func start(resume):
 	market = preload("res://market.gd").new()
 	add_child(market)
 	market.setup(self)
+	news = preload("res://real_challenges.gd").new()
+	add_child(news)
+	news.setup(self)
 	if resume:
 		restore()
 	ui.resume()
 	if not resume:
-		say("Esc   /   Garage and wardrobe     •     F2   /   Hide HUD", 6)
+		say("Esc   /   Real headlines and garage     •     F2   /   Hide HUD", 6)
 		save_game()
 
 
@@ -163,8 +167,12 @@ func _physics_process(dt):
 	autosave += dt
 	if autosave > 25:
 		save_game()
-	crazy.advance(dt)
 	marker.hide()
+	# Let a challenge see the whole throw segment before Crazy advances it.
+	news.advance(dt)
+	if get_tree().paused:
+		return
+	crazy.advance(dt)
 	if flying:
 		flight += dt
 		if (
@@ -181,7 +189,8 @@ func _physics_process(dt):
 	pool.advance(dt)
 	weather.advance(dt)
 	season.advance(dt)
-	season.show_waypoint()
+	if news.active == "":
+		season.show_waypoint()
 	if stars:
 		seen = (
 			sheriff.position.distance_to(player.position) < 24
@@ -363,6 +372,7 @@ func arrest():
 
 
 func respawn():
+	news.clear()
 	press.close()
 	if player.vehicle:
 		player.vehicle.exit(true)

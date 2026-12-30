@@ -12,12 +12,14 @@ Free roam in Gator Creek. The goal is the biggest single **Crazy Score** and the
 
 Unzip the project, import `pc/project.godot` in Godot 4.3 and press Play. Select **Continue** to keep your scrapbook or **New Game** for a fresh start. On foot with empty hands and no pursuit, open **Esc → Garage & wardrobe**.
 
+**Play a real headline** from **Tab → Real headlines**. Take a hamster wheel across the channel, catch a street bass or take on three more local stories. See the [controls and original reports](docs/real-headlines.md).
+
 ### Royal Flush in one button press
 
 1. Pick **Porcelain throne → King → Poolside → Drive out**.
 2. Stay still. Tap **Q** once to hit the soda cooler. Watch for **Fizz → Melons → Rockets** and a three-stand bonus. The sheriff can hear the fireworks.
 3. Press **Tab → Print now**. A clean run scores **5,184,000** and earns four editions. If you just came from the chapel and Jimmy is still on fire, the same shot can pay **25,920,000**.
-4. Read the new front pages and hints under **Tab → Special editions → Garage**. There are seven new editions and 25 in total. Allow about 28 seconds of play for broken stands to restock and keep the area clear.
+4. Read the new front pages and hints under **Tab → Special editions → Garage**. There are seven garage editions and 30 across the collection. Allow about 28 seconds of play for broken stands to restock and keep the area clear.
 
 ### Poultry in Motion for 1,666,980,000 points
 

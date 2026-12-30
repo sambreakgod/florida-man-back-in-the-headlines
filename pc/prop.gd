@@ -1,5 +1,6 @@
 extends RigidBody3D
 const TYPES = {
+	"rubber gator": [1.3, .42, .32, .98],
 	"flamingo": [2.0, 0.39, 1.02, 0.64],
 	"bin": [12, 0.74, 1.05, 0.74],
 	"chair": [5, 0.65, 0.95, 0.61],
@@ -28,6 +29,8 @@ func _ready():
 	var size = Vector3(data[1], data[2], data[3])
 	Art.box(self, Vector3.ZERO, size)
 	match kind:
+		"rubber gator":
+			preload("res://news_art.gd").rubber_toy(self)
 		"flamingo":
 			part(0, 0.11, 0, 0.33, 0.28, 0.57, "d46576", "egg")
 			hinge = Art.joint(self, Vector3(0, .13, -.19))
@@ -122,7 +125,11 @@ func release(dir):
 	angular_velocity = Vector3(3, 1, 0) * dir.length()
 	if dir != Vector3.ZERO:
 		last_throw = Time.get_ticks_msec()
-	await get_tree().create_timer(0.25).timeout
+	# A challenge may retire the prop before this timer fires.
+	get_tree().create_timer(0.25).timeout.connect(restore_collision)
+
+
+func restore_collision():
 	if game.player.carried != self:
 		remove_collision_exception_with(game.player)
 

@@ -19,9 +19,15 @@ const VEHICLES = {
 	"mower": [40, "leopard-print mower"]
 }
 const PROPS = {
+	"rubber gator": 6,
 	"bottle": 2, "box": 2, "cone": 3, "bin": 4, "chair": 5, "tyre": 6, "flamingo": 7, "trolley": 8
 }
 const ACTIONS = {
+	"takeout": [12, "delivers a rubber gator"],
+	"recycle": [15, "returns a gator to the marsh"],
+	"crossing": [25, "conquers the channel"],
+	"street_bass": [18, "fishes on the highway"],
+	"slow_lane": [9, "parks at the inspection bay"],
 	"flush": [8, "flushes a stall"],
 	"melons": [5, "launches a melon"],
 	"fizz": [6, "shakes the soda stand"],

@@ -23,12 +23,15 @@ var key
 var camera
 var armed = false
 var random = RandomNumberGenerator.new()
+var street = false
 
 
-func setup(world):
+func setup(world, on_road = false):
 	game = world
 	var ui = game.ui
-	game.press.move_to_pier()
+	street = on_road
+	if not street:
+		game.press.move_to_pier()
 	game.player.skin.hide()
 	camera = Camera3D.new()
 	game.add_child(camera)
@@ -39,8 +42,8 @@ func setup(world):
 	camera.make_current()
 	key = Controls.hint("jump")
 	ui.rect(self, 0, 0, 1280, 74, Color("0b2224ee"))
-	ui.label(self, "GATOR CREEK    /    PIER FISHING", 48, 24, 19, ui.AMBER)
-	ui.label(self, "Esc   Leave pier", 1056, 24, 18)
+	ui.label(self, "FLOODED HIGHWAY    /    CATCH A BASS" if street else "GATOR CREEK    /    PIER FISHING", 48, 24, 19, ui.AMBER)
+	ui.label(self, "Esc   Leave", 1056, 24, 18)
 	title = ui.label(self, "", 55, 526, 32, ui.CREAM, ui.serif)
 	hint = ui.label(self, "", 56, 578, 19)
 	change(AIM, "Choose your cast", "Press %s in a zone to cast. Wait for the float to dip." % key)
@@ -52,6 +55,13 @@ func finish():
 	camera.queue_free()
 	game.ui.fishing = null
 	set_physics_process(false)
+	if street:
+		if state == LANDED and IDS[zone] == "bass":
+			game.news.finish()
+		else:
+			game.news.clear()
+			game.ui.headlines("street_bass")
+		return
 	game.ui.resume()
 	if state == LANDED and not IDS[zone] in game.articles:
 		game.unlock(IDS[zone])
@@ -128,7 +138,7 @@ func advance(dt, pressed, held):
 					land()
 		LOST, LANDED:
 			if pressed and elapsed > .3:
-				if state == LANDED and not IDS[zone] in game.articles:
+				if state == LANDED and (IDS[zone] == "bass" if street else not IDS[zone] in game.articles):
 					finish()
 				else:
 					change(
@@ -142,6 +152,12 @@ func lose(reason):
 
 func land():
 	var id = IDS[zone]
+	if street:
+		if id == "bass":
+			change(LANDED, "Highway bass   /   %.2f kg" % mass, "Press %s to print your edition." % key)
+		else:
+			change(LANDED, CATCHES[zone], "Press %s to try again. Aim for the middle zone." % key)
+		return
 	var record = mass > game.records.get(id, 0.0)
 	game.records[id] = maxf(mass, game.records.get(id, 0.0))
 	var first = not id in game.articles
@@ -212,7 +228,7 @@ func _draw():
 			var chosen = i == (mini(2, int(power * 3)) if state == AIM else zone)
 			var x = 56 + i * 389
 			draw_rect(Rect2(x, 636, 384, 38), amber if chosen else Color("28514e"))
-			var best = game.records.get(IDS[i], 0.)
+			var best = 0. if street else game.records.get(IDS[i], 0.)
 			var score = "   /   %.2f kg" % best if best else ""
 			draw_string(
 				ui.sans,

@@ -5,6 +5,9 @@ const AMBER = Color("ffc65b")
 const INK = Color("10292a")
 var clean_view = false
 var fishing
+var crossing
+var real_selection = "takeout"
+const Desk = preload("res://news_desk.gd")
 var game
 var menu
 var hud
@@ -144,7 +147,7 @@ func home():
 	label(panel, "B R E A K G O D    /    S T U D I O S", 76, 64, 15, AMBER)
 	label(panel, "FLORIDA", 68, 114, 96, CREAM, serif)
 	label(panel, "MAN", 68, 214, 106, AMBER, serif)
-	label(panel, "GATOR CREEK     •     FREE ROAM   /   12", 78, 363, 17)
+	label(panel, "GATOR CREEK     •     FREE ROAM", 78, 363, 17)
 	button("New Game", 78, 435, new_game).grab_focus()
 	button("Continue", 78, 487, func(): game.start(true)).disabled = not FileAccess.file_exists(
 		game.SAVE
@@ -180,6 +183,8 @@ func pause_game():
 	begin("pause")
 	label(panel, "Gator Creek", 78, 90, 72, CREAM, serif)
 	button("Resume", 80, 250, resume).grab_focus()
+	var desk = button("Real headlines", 485, 188, headlines)
+	desk.get_theme_stylebox("normal").bg_color = Color("96532c")
 	var gear = button("Garage & wardrobe", 485, 452, open_garage)
 	gear.get_theme_stylebox("normal").bg_color = Color("96532c")
 	button(
@@ -250,6 +255,7 @@ func visit_market():
 	var p = game.player
 	game.crazy.file()
 	game.season.waypoint = ""
+	game.news.clear()
 	p.position = game.market.START
 	p.velocity = Vector3.ZERO
 	p.yaw = -PI / 2
@@ -307,6 +313,7 @@ func can_start(model, pad):
 
 
 func launch_ride(model, pad):
+	game.news.clear()
 	var car = game.fleet.filter(func(v): return v.model == model).front()
 	car.position = pad_position(pad)
 	car.rotation = Vector3(0, {"Chapel": -PI / 2, "Poolside": 0., "Pier": PI}[pad], 0)
@@ -342,14 +349,24 @@ func launch_ride(model, pad):
 	resume()
 
 
-func start_fishing():
+func start_crossing():
+	begin("crossing")
+	panel.color = Color.TRANSPARENT
+	crossing = preload("res://atlantic.gd").new()
+	game.news.stage.add_child(crossing)
+	crossing.setup(game)
+
+
+func start_fishing(street = false):
 	if not game.press.ready_to_shoot():
 		return
+	if not street:
+		game.news.clear()
 	begin("fish")
 	panel.color = Color.TRANSPARENT
 	fishing = preload("res://fishing.gd").new()
 	panel.add_child(fishing)
-	fishing.setup(game)
+	fishing.setup(game, street)
 
 
 func quit():
@@ -360,7 +377,11 @@ func quit():
 
 
 func back():
-	if page in ["settings", "confirm", "garage"]:
+	if page == "real_story":
+		headlines(real_selection)
+	elif page == "headlines":
+		book()
+	elif page in ["settings", "confirm", "garage"]:
 		if game.player:
 			pause_game()
 		else:
@@ -382,6 +403,11 @@ func _input(event):
 		(event.is_action_pressed("ui_cancel") and (page != "" or event is InputEventKey))
 		or (event is InputEventJoypadButton and event.button_index == JOY_BUTTON_START)
 	)
+	if crossing:
+		if cancel:
+			crossing.leave()
+		get_viewport().set_input_as_handled()
+		return
 	if fishing:
 		if cancel:
 			fishing.finish()
@@ -530,8 +556,9 @@ func rebind(a):
 func book():
 	begin("book")
 	var c = game.crazy
-	label(panel, "The Gator Creek Gazette", 76, 36, 54, CREAM, serif)
-	label(panel, "CRAZY SCORE    /    PERSONAL BEST   %d" % c.best(), 80, 119, 19, AMBER)
+	label(panel, "The Gator Creek Gazette", 76, 21, 47, CREAM, serif)
+	label(panel, "CRAZY SCORE    /    BEST   %d" % c.best(), 80, 100, 17, AMBER)
+	button("Real headlines", 551, 90, headlines, 190)
 	if c.actions:
 		button("Print now", 756, 90, print_run, 140)
 	button(
@@ -673,14 +700,29 @@ func archive(chains = false, rides = false):
 			566,
 			18
 		)
+	button("Real headlines", 1010, 108, headlines, 187)
 	button("Back to scores", 72, 626, book, 305).grab_focus()
 	button("Return to park", 392, 626, resume, 305)
 	if c.actions:
 		button("Print now    /    %d" % c.score(), 712, 626, print_run, 350)
 
 
-func read_story(story, from_archive = false):
-	begin("special" if from_archive else "article")
+func headlines(id = ""):
+	begin("headlines")
+	if id != "":
+		real_selection = id
+	elif game.news.active != "":
+		real_selection = game.news.active
+	Desk.draw(self, real_selection)
+
+
+func read_real(id, current = {}):
+	real_selection = id
+	read_story(current if current else game.crazy.editions[id], false, true)
+
+
+func read_story(story, from_archive = false, real = false):
+	begin("real_story" if real else ("special" if from_archive else "article"))
 	var page_rect = rect(panel, 130, 52, 1020, 542, CREAM)
 	label(page_rect, "The Gator Creek Gazette", 48, 22, 55, INK, serif)
 	rect(page_rect, 48, 106, 924, 4, INK)
@@ -718,13 +760,16 @@ func read_story(story, from_archive = false):
 		quote.hide()
 	(
 		button(
-			"Back to editions" if from_archive else "Back to scores",
+			"Real headlines" if real else ("Back to editions" if from_archive else "Back to scores"),
 			464,
 			625,
-			archive.bind(chain_page, ride_page) if from_archive else book
+			headlines if real else (archive.bind(chain_page, ride_page) if from_archive else book)
 		)
 		. grab_focus()
 	)
+	if real:
+		button("Return to park", 844, 625, resume, 284)
+		button("Replay", 152, 625, game.news.start.bind(real_selection), 284).disabled = not game.news.can_start(real_selection)
 	page_rect.pivot_offset = page_rect.size * .5
 	page_rect.scale = Vector2.ONE * .82
 	page_rect.rotation = -.063
@@ -1011,6 +1056,11 @@ func _process(dt):
 		)
 	elif p.target:
 		prompt.text = Controls.hint("use") + "   " + p.target.prompt()
+	if game.news.active != "":
+		tutorial.text = game.news.hint
+		if game.news.active == "recycle" and p.carried == game.news.item:
+			if game.news.caught or game.news.near_gator():
+				prompt.text = ""
 
 
 func flip(delta):

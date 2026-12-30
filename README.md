@@ -12,7 +12,7 @@ Free roam in Gator Creek. The goal is the biggest single **Crazy Score** and the
 
 Unzip the project, import `pc/project.godot` in Godot 4.3 and press Play. Select **Continue** to keep your scrapbook or **New Game** for a fresh start. On foot with empty hands and no pursuit, open **Esc → Garage & wardrobe**.
 
-**Play a real headline** from **Tab → Real headlines**. Take a hamster wheel across the channel, catch a street bass or take on three more local stories. See the [controls and original reports](docs/real-headlines.md).
+**Play a real headline** from **Tab → Real headlines** or find the red Gazette box on your map. Earn all five to unlock the Sunday edition. Take a hamster wheel across the channel, catch a street bass or take on three more local stories. See the [controls and original reports](docs/real-headlines.md).
 
 ### Royal Flush in one button press
 
@@ -172,13 +172,15 @@ Import `pc/project.godot` in Godot 4.3 and press F5. From a shell with that bina
 | Boost or flush while driving | Q | RB |
 | Scrapbook / pause | Tab / Esc | Back / Start |
 
-Change sound level, sensitivity, fullscreen, window size, shadows, antialiasing and bindings in Settings. Click an action then press a new key or button. Arrow keys, M, stick axes and pause are fixed. Hold Shift with either movement set to sprint. Avoid assigning duplicate bindings. Prompts show keyboard controls. Remove `user://controls.cfg` with the game closed to reset preferences.
+Change sound level, sensitivity, fullscreen, window size, shadows, antialiasing and bindings in Settings. Click an action then press a new key or button. Arrow keys, M, stick axes and pause are fixed. Hold Shift with either movement set to sprint. Avoid assigning duplicate bindings. Headlines and interaction prompts switch between keyboard and Xbox-style labels. Settings warns you if you try to assign an input already in use. Remove `user://controls.cfg` with the game closed to reset preferences.
 
 ### Optional diversions
 
 Try tossing a cone into the abandoned pool ring. Visit the swamp with a camera or select **Esc → Pier fishing**. Press Space to pick a cast zone and press again at the bite. Alternate holding and releasing Space to keep tension in the green. The three catches have separate local weight records. Fishing pauses the park. Photos and catches have their own scrapbook stories and do not multiply stunts.
 
 ### Persistence
+
+Continue can recover the previous copy from `gator.cfg.bak` if the primary file is missing or incomplete. A failed Save & quit leaves the game open for another try. See [save recovery and Sunday records](docs/real-headlines.md#save-recovery).
 
 Pause and use Save game or Save & quit. Progress also saves on story unlocks and every 25 simulation seconds. Godot stores `gator.cfg` under its application user data directory for **Florida Man PC**. Continue restores position, facing, health, the original three vehicle transforms and damage, route checkpoint, introductions, local reputation, broken fences, time of day, completed clippings, outfit, preferred garage ride, catch records, special editions and filed scores. Carrying restarts at pickup. Saving while driving returns Jimmy home on foot. The mower, rocket trolley and throne return to their parking spots. Older saves keep the dress choice and default to the rocket trolley in the garage. Unfiled combos, loose props, residents, police activity, mailbox damage and stamina reset. Save & quit files the active combo. Existing saves start with an empty collection for any records they lack. Earlier runs do not unlock special editions retroactively. There is no cloud sync.
 

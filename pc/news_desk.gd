@@ -75,6 +75,20 @@ static func wrap_label(ui, parent, words, x, y, width, height, size, tint, face 
 	return l
 
 
+static func duration(ms):
+	return "%d.%03d s" % [ms / 1000, ms % 1000]
+
+
+static func next_story(editions, selected):
+	var ids = SOURCES.keys()
+	var start = ids.find(selected)
+	for offset in range(1, ids.size() + 1):
+		var id = ids[(start + offset) % ids.size()]
+		if not id in editions:
+			return id
+	return ""
+
+
 static func draw(ui, selected):
 	var c = ui.game.crazy
 	var job = ui.game.news
@@ -85,7 +99,12 @@ static func draw(ui, selected):
 	var panel = ui.panel
 	ui.label(panel, "THE GATOR CREEK GAZETTE    /    FLORIDA FILES", 66, 35, 15, ui.AMBER)
 	ui.label(panel, "Real headlines", 62, 56, 56, ui.CREAM, ui.serif)
-	ui.label(panel, "%d of 5 collected" % count, 66, 139, 18)
+	ui.label(panel, "%d / %d   •   Sunday edition" % [count, SOURCES.size()], 66, 139, 18)
+	if count == SOURCES.size():
+		var sunday = ui.button("Read Sunday edition", 690, 59, ui.sunday, 267)
+		sunday.get_theme_stylebox("normal").bg_color = Color("97472c")
+	else:
+		ui.label(panel, "Collect all five to unlock Sunday’s front page.", 469, 69, 17, ui.AMBER)
 	ui.button("Back to scores", 976, 59, ui.book, 232)
 	var y = 193
 	for id in SOURCES:
@@ -114,7 +133,9 @@ static func draw(ui, selected):
 	wrap_label(ui, page, row[5], 32, 259, 692, 113, 18, ink)
 	var note = "Complete the challenge to print Jimmy’s front page."
 	if selected in c.editions:
-		note = "Personal best     /     %d crazy points" % c.editions[selected].score
+		note = "Best score   %d" % c.editions[selected].score
+		if selected in job.best_ms:
+			note += "      /      Fastest   " + duration(job.best_ms[selected])
 	ui.label(page, note, 32, 380, 16, rust)
 	var start = ui.button("Replay" if selected in c.editions else "Play headline",
 		450, 596, job.start.bind(selected), 228)
@@ -122,11 +143,14 @@ static func draw(ui, selected):
 	start.get_theme_stylebox("normal").bg_color = Color("97472c")
 	var link = ui.button("Original article ↗", 692, 596, open_source.bind(ui, selected), 230)
 	link.tooltip_text = row[3]
-	if selected in c.editions:
-		ui.button("Read your edition", 936, 596, ui.read_real.bind(selected), 272)
-	elif job.active == selected:
+	if job.active == selected:
 		ui.button("Resume challenge", 936, 596, ui.resume, 272)
-	var tip = "Playing a headline files your current run. Only the original article opens a browser."
+		start.text = "Restart"
+	elif selected in c.editions:
+		ui.button("Read your edition", 936, 596, ui.read_real.bind(selected), 272)
+	var tip = "Play files your current run. Only Original article opens a browser."
+	if job.active != "":
+		tip = "Restarting or playing another story ends the current attempt."
 	if start.disabled:
 		tip = job.block_reason(selected)
 	ui.label(panel, tip, 66, 665, 15, ui.AMBER).name = "DeskHint"
@@ -137,3 +161,41 @@ static func open_source(ui, id):
 	var url = SOURCES[id][3]
 	if OS.shell_open(url) != OK:
 		ui.panel.get_node("DeskHint").text = "Couldn’t open the browser. Hover over Original article to see the link."
+
+
+static func sunday(ui):
+	var job = ui.game.news
+	var copies = ui.game.crazy.editions
+	var total = 0
+	var timed = 0
+	for id in SOURCES:
+		total += copies[id].score
+		timed += job.best_ms.get(id, 0)
+	var ink = ui.INK
+	var rust = Color("913524")
+	var paper = ui.rect(ui.panel, 94, 30, 1092, 566, ui.CREAM)
+	ui.label(paper, "The Gator Creek Gazette", 44, 15, 49, ink, ui.serif)
+	ui.label(paper, "SUNDAY SPECIAL     /     5 OF 5", 748, 43, 16, rust)
+	ui.rect(paper, 46, 86, 1000, 4, ink)
+	ui.label(paper, "Florida Man runs out of Florida", 44, 103, 43, ink, ui.serif)
+	ui.label(paper, "Editor sends Jimmy home for the weekend. He asks if he can take the mower.", 46, 170, 20, ink, ui.serif)
+	ui.rect(paper, 46, 211, 1000, 2, ink)
+	ui.label(paper, "THE WEEK IN GATOR CREEK", 46, 227, 15, rust)
+	ui.label(paper, "BEST SCORE", 616, 227, 15, rust)
+	ui.label(paper, "FASTEST", 871, 227, 15, rust)
+	var y = 263
+	for id in SOURCES:
+		ui.label(paper, STORIES[id][1], 46, y, 19, ink)
+		ui.label(paper, SOURCES[id][4], 307, y, 16, rust)
+		ui.label(paper, str(copies[id].score), 616, y, 18, ink)
+		var best = duration(job.best_ms[id]) if id in job.best_ms else "Untimed"
+		ui.label(paper, best, 871, y, 18, ink)
+		y += 43
+	ui.rect(paper, 46, 481, 1000, 3, ink)
+	ui.label(paper, "COMBINED PERSONAL BESTS", 46, 504, 16, rust)
+	ui.label(paper, str(total), 616, 503, 19, ink)
+	var combined = duration(timed) if job.best_ms.size() == SOURCES.size() else "Untimed"
+	ui.label(paper, combined, 871, 503, 19, ink)
+	ui.button("Real headlines", 94, 625, ui.headlines, 348).grab_focus()
+	ui.button("Crazy scores", 466, 625, ui.book, 348)
+	ui.button("Return to park", 838, 625, ui.resume, 348)

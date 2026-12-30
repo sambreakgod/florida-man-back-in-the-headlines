@@ -65,9 +65,45 @@ func start(id):
 	check(news.active == id, "start " + id)
 
 
+func press_button(prefix):
+	for child in ui.panel.get_children():
+		if child is Button and not child.disabled and child.text.begins_with(prefix):
+			child.pressed.emit()
+			return true
+	return false
+
+
+func check_buttons(screen):
+	var seen = []
+	var fits = true
+	for child in ui.panel.get_children():
+		if child is Button:
+			var box = Rect2(child.position, child.custom_minimum_size.max(child.get_minimum_size()))
+			fits = fits and Rect2(0, 0, 1280, 720).encloses(box)
+			for previous in seen:
+				if previous.intersects(box):
+					print("Overlapping button: ", child.text)
+					fits = false
+			seen.append(box)
+	check(fits, "buttons fit " + screen)
+
+
 func printed(id):
 	check(id in game.crazy.editions and ui.page == "real_story" and
 		game.crazy.last.get("edition") == id and news.active == "", "print " + id)
+	check(news.best_ms.get(id, 0) > 0, "timed result " + id)
+	check_buttons("printed " + id)
+	var following = news.Desk.next_story(game.crazy.editions, id)
+	if following != "":
+		check(press_button("Next") and ui.page == "headlines" and
+			ui.real_selection == following, "next unfinished from " + id)
+		ui.read_real(id)
+	else:
+		check(press_button("Sunday edition") and ui.page == "sunday", "unlock Sunday special")
+		check_buttons("Sunday")
+		ui.back()
+		check(ui.page == "headlines", "Sunday back to desk")
+		ui.read_real(id)
 	ui.back()
 	check(ui.page == "headlines" and ui.real_selection == id, "return to source " + id)
 	ui.resume()
@@ -86,12 +122,92 @@ func catch_in_zone(f, zone):
 	f.advance(.5, true, true)
 
 
+func damage_primary():
+	var incomplete = ConfigFile.new()
+	incomplete.set_value("checkpoint", "version", 1)
+	incomplete.set_value("park", "position", Vector3.ZERO)
+	check(incomplete.save(SAVE) == OK, "simulate interrupted save")
+
+
+func blocked_continue():
+	# A bad primary with no good backup must never start free roam.
+	for path in [SAVE, SAVE + ".bak", SAVE + ".pending"]:
+		if FileAccess.file_exists(path):
+			DirAccess.remove_absolute(path)
+	var old = ConfigFile.new()
+	old.set_value("park", "position", Vector3.ONE)
+	old.save(SAVE)
+	var store = load("res://checkpoint.gd")
+	check(store.read(SAVE) != null, "legacy checkpoint without version can load")
+	damage_primary()
+	var before = FileAccess.get_file_as_string(SAVE)
+	game = load("res://game.tscn").instantiate()
+	game.SAVE = SAVE
+	root.add_child(game)
+	game.start(true)
+	await ticks(4)
+	check(game.player == null and game.ui.page == "unreadable", "block Continue on damaged file")
+	check(FileAccess.get_file_as_string(SAVE) == before, "no fresh autosave over damaged file")
+	game.ui.back()
+	check(game.ui.page == "home", "return safely from damaged file warning")
+	game.queue_free()
+	paused = false
+	await ticks(4)
+
+
+func inputs():
+	var controls = root.get_node("Controls")
+	var keyboard = InputEventKey.new()
+	keyboard.physical_keycode = KEY_E
+	keyboard.keycode = KEY_E
+	keyboard.pressed = true
+	var pad = InputEventJoypadButton.new()
+	pad.pressed = true
+	pad.button_index = JOY_BUTTON_Y
+	var mouse = InputEventMouseButton.new()
+	mouse.pressed = true
+	mouse.button_index = MOUSE_BUTTON_LEFT
+	controls.note_input(pad)
+	check(controls.hint("use") == "Y" and controls.hint("toss") == "RB", "controller hints")
+	check(controls.hint("forward") == "LS ↑", "stick hint for wheel")
+	controls.note_input(keyboard)
+	check(controls.hint("use") == "E", "keyboard prompts return")
+	check(controls.conflict("jump", keyboard) == "use", "duplicate keyboard binding")
+	check(controls.conflict("kick", pad) == "use", "duplicate gamepad binding")
+	check(controls.conflict("use", mouse) == "punch", "duplicate mouse binding")
+	check(controls.conflict("use", keyboard) == "", "same action can reuse a binding")
+	ui.settings()
+	check_buttons("settings")
+	ui.rebind("jump")
+	ui._input(keyboard)
+	check(ui.waiting == "" and controls.hint("jump") != "E", "duplicate input leaves settings intact")
+	ui.resume()
+
+
 func run():
 	seed(260)
 	RenderingServer.render_loop_enabled = false
+	await blocked_continue()
 	await spawn(false)
 	var c = game.crazy
+	inputs()
+	ui.destinations()
+	check_buttons("map")
+	check(press_button("Gazette") and game.season.waypoint == "Gazette", "map to dispenser")
+	await ticks(3)
+	check(game.marker.visible, "Gazette waypoint visible")
+	news.place(news.dispenser.READER + Vector3(0., .12, 1.16), 0., -.3)
+	await ticks(12)
+	check(p.target == news.dispenser, "Gazette box reachable outside trailer")
+	await tap("use")
+	check(ui.page == "headlines" and ui.real_selection == "takeout", "use box to open first story")
+	ui.sunday()
+	check(ui.page == "headlines", "Sunday edition stays locked before five wins")
+	check_buttons("empty desk")
+	ui.pause_game()
+	check_buttons("pause")
 	ui.book()
+	check_buttons("scores")
 	var opened = false
 	for b in ui.panel.get_children():
 		if b is Button and b.text == "Real headlines":
@@ -214,6 +330,17 @@ func run():
 	check(c.editions.size() == 5, "all five saved")
 	check(news.can_start("slow_lane"), "replay from the stopped mower")
 	var best = c.editions.duplicate(true)
+	var times = news.best_ms.duplicate()
+	check(times.size() == 5 and times.crossing < 23000, "crossing clock counts only successful try")
+	news.record_time("takeout", times.takeout / 1000. + 1.)
+	check(news.best_ms == times, "slower attempt preserves time")
+	news.record_time("takeout", .15)
+	check(news.best_ms.takeout == 150 and c.editions == best, "faster time preserves high score")
+	news.restore_times(times)
+	ui.headlines()
+	check_buttons("completed desk")
+	check(press_button("Read Sunday") and ui.page == "sunday", "Sunday edition reopens")
+	ui.resume()
 	if p.vehicle:
 		p.vehicle.exit(true)
 	await ticks(15)
@@ -224,15 +351,36 @@ func run():
 	await ticks(10)
 	await tap("use")
 	ui.headlines()
+	check(press_button("Resume challenge") and ui.page == "" and p.carried == news.item,
+		"resume a replay without dropping item")
+	ui.headlines()
 	news.abandon()
 	await ticks(5)
 	check(game.props.size() == props and not p.carried and news.active == "", "abandon while holding toy")
-	game.save_game()
+	check(game.save_game() and game.save_game(), "write consecutive checkpoints")
 	await dispose()
+	var original = FileAccess.get_file_as_string(SAVE + ".bak")
+	damage_primary()
 	await spawn(true)
+	check("backup" in ui.message.text, "Continue falls back to backup")
+	check(game.save_game() and game.Checkpoint.read(SAVE) != null, "save repairs primary")
+	check(FileAccess.get_file_as_string(SAVE + ".bak") == original, "recovery preserves backup")
 	check(game.crazy.editions == best and news.active == "", "records survive Continue")
+	check(news.best_ms == times, "times survive Continue")
+	news.dispenser.interact(p)
+	check(ui.page == "sunday", "dispenser shows Sunday after reload")
+	news.restore_times({})
+	ui.sunday()
+	check(news.best_ms.is_empty() and game.crazy.editions == best, "old untimed copies still unlock Sunday")
+	news.restore_times({"takeout": -4, "unknown": 5, "crossing": "error"})
+	check(news.best_ms.is_empty(), "unusable time entries ignored")
 	ui.read_real("takeout")
 	check(ui.page == "real_story", "previous edition is readable")
+	game.SAVE = "user://not-a-real-headlines-folder/missing/game.cfg"
+	ui.quit()
+	check(ui.page == "save_failed", "failed write cancels Save and quit")
+	check(press_button("Return to game") and not paused, "failed save can resume")
+	game.SAVE = SAVE
 	await dispose()
 	print(passes, " passed, ", failures, " failed")
 	quit(1 if failures else 0)

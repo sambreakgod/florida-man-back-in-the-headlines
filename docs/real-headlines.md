@@ -2,6 +2,8 @@
 
 In free roam, press **Tab → Real headlines** or **Esc → Real headlines**. Pick a story, read the original headline and choose **Play headline**. Starting a challenge files your current run. Put down other objects, leave other vehicles and lose the sheriff before travelling.
 
+Prefer to explore? Open **M → Gazette** and follow the marker to the red newspaper box beside Jimmy’s trailer. A green square marks it on the map. Face the front and press **E** or **Y**. The box suggests the first unfinished story. Once you have all five it displays the Sunday edition.
+
 The original reports are listed with their publisher and date. The five challenges are fictional adaptations. The newspaper quotes, scores and Jimmy’s exploits are invented. Each original article opens in your browser only when you choose it. You can play all five offline.
 
 ## Five front pages to collect
@@ -19,6 +21,19 @@ On an Xbox-style pad use **Back** for the scrapbook, **Y** to interact, **RB** t
 Win to print a Gator Creek Gazette front page. Try an outfit multiplier to improve the score. **Read your edition** shows your highest scoring copy, even if it drops out of the top five. These five pages bring the special edition collection to 30.
 
 Use **Esc** to leave the wheel or fishing. For a free-roam challenge, choose **Tab → Real headlines → End challenge**. Continue keeps completed pages and scores. Unfinished challenges restart from the desk.
+
+## Sunday edition
+
+After a win, choose **Next** to preview another unprinted story. Collect all five to unlock a special Sunday paper with a separate high score and fastest time for each challenge. The two totals combine your personal bests across attempts. The paper itself adds no points and does not count as a sixth challenge.
+
+- For the drive-thru, bin and mower, timing starts when play resumes. Pausing stops the clock. Restart at the desk for a fresh time.
+- The wheel counts from your first step to the last buoy. A retry resets the timer.
+- Street fishing times only the successful cast, through landing the bass. It uses a consistent bite delay so the record reflects the player’s timing. Pier fishing keeps its random bite times.
+- Older copies stay readable and show **Untimed** until you beat that challenge again.
+
+## Save recovery
+
+Continue checks the current save before starting the park. If the main file is absent or fails validation, the game tries the previous checkpoint in `gator.cfg.bak`. Save again after recovery to repair the main file. If neither file can load, Continue leaves both intact and returns you to the title screen. Selecting **New Game → Start over** intentionally replaces progress. Make a separate copy before switching builds.
 
 ## Testing in Godot 4.3
 

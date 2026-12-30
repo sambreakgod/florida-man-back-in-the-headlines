@@ -31,6 +31,15 @@ const PAD = {
 	"photo": JOY_BUTTON_DPAD_DOWN,
 	"book": JOY_BUTTON_BACK
 }
+const STICK = {"forward": "LS ↑", "back": "LS ↓", "left": "LS ←", "right": "LS →"}
+const BUTTONS = {
+	JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY_BUTTON_Y: "Y",
+	JOY_BUTTON_LEFT_SHOULDER: "LB", JOY_BUTTON_RIGHT_SHOULDER: "RB",
+	JOY_BUTTON_LEFT_STICK: "L3", JOY_BUTTON_RIGHT_STICK: "R3", JOY_BUTTON_BACK: "Back",
+	JOY_BUTTON_DPAD_LEFT: "D-pad ←", JOY_BUTTON_DPAD_RIGHT: "D-pad →",
+	JOY_BUTTON_DPAD_UP: "D-pad ↑", JOY_BUTTON_DPAD_DOWN: "D-pad ↓"
+}
+var using_pad = false
 var prefs = ConfigFile.new()
 var sensitivity = 1.0
 
@@ -62,6 +71,35 @@ func _ready():
 		InputMap.action_add_event(["left", "right", "forward", "back"][i], stick)
 
 
+func note_input(event):
+	if event is InputEventJoypadMotion:
+		if absf(event.axis_value) > .4:
+			using_pad = true
+	elif event is InputEventJoypadButton and event.pressed:
+		using_pad = true
+	elif (event is InputEventKey or event is InputEventMouseButton) and event.pressed:
+		using_pad = false
+
+
+func conflict(action, event):
+	for other in KEYS:
+		if other == action:
+			continue
+		for old in InputMap.action_get_events(other):
+			if old is InputEventKey and event is InputEventKey:
+				if old.physical_keycode and old.physical_keycode == event.physical_keycode:
+					return other
+				if old.keycode and old.keycode == event.keycode:
+					return other
+			elif old is InputEventJoypadButton and event is InputEventJoypadButton:
+				if old.button_index == event.button_index:
+					return other
+			elif old is InputEventMouseButton and event is InputEventMouseButton:
+				if old.button_index == event.button_index:
+					return other
+	return ""
+
+
 func bind(action, event):
 	var pad = event is InputEventJoypadButton
 	for old in InputMap.action_get_events(action):
@@ -79,7 +117,20 @@ func save():
 	prefs.save("user://controls.cfg")
 
 
+func pad_hint(action):
+	if action in STICK:
+		return STICK[action]
+	for event in InputMap.action_get_events(action):
+		if event is InputEventJoypadButton:
+			return BUTTONS.get(event.button_index, "Pad %d" % event.button_index)
+	return ""
+
+
 func hint(action):
+	return pad_hint(action) if using_pad else key_hint(action)
+
+
+func key_hint(action):
 	for event in InputMap.action_get_events(action):
 		if event is InputEventKey or event is InputEventMouseButton:
 			if event is InputEventKey and event.keycode in ARROWS.values():

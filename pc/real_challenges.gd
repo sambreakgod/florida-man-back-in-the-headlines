@@ -15,16 +15,43 @@ var gator
 var case
 var caught = false
 var elapsed = 0.
+# Scores and times are independent. A fast run should never replace a
+# higher-scoring front page, and an older save may have scores but no times.
+var best_ms = {}
+var result_line = ""
 var gate = 0
 var stopped = 0.
 var hint = ""
 var last_position = Vector3.ZERO
 var mower
+var dispenser
 
 
 func setup(world):
 	game = world
 	mower = game.fleet[3]
+	dispenser = preload("res://news_box.gd").new()
+	add_child(dispenser)
+	dispenser.setup(game)
+
+
+func restore_times(saved):
+	best_ms.clear()
+	if not saved is Dictionary:
+		return
+	for id in Desk.SOURCES:
+		var value = saved.get(id)
+		if value is int and value > 0 and id in game.crazy.editions:
+			best_ms[id] = value
+
+
+func record_time(id, seconds):
+	var ms = maxi(1, roundi(seconds * 1000.))
+	var improved = not id in best_ms or ms < best_ms[id]
+	if improved:
+		best_ms[id] = ms
+	result_line = "%s   /   %s" % [Desk.duration(ms),
+		"NEW BEST TIME" if improved else "BEST  " + Desk.duration(best_ms[id])]
 
 
 func block_reason(id):
@@ -59,6 +86,7 @@ func start(id):
 	game.season.waypoint = ""
 	game.ui.message_time = 0.
 	active = id
+	result_line = ""
 	stage = Art.joint(self, Vector3.ZERO)
 	match id:
 		"takeout":
@@ -148,10 +176,11 @@ func clear():
 	game.marker.hide()
 
 
-func finish():
+func finish(seconds = -1.):
 	if active == "":
 		return
 	var id = active
+	record_time(id, elapsed if seconds < 0. else seconds)
 	clear()
 	# An already full stunt combo must never silently swallow a clipping.
 	if game.crazy.actions.size() >= game.crazy.LIMIT:
@@ -159,7 +188,7 @@ func finish():
 	game.crazy.add(id)
 	game.crazy.file()
 	game.ui.real_selection = id
-	game.ui.read_real(id, game.crazy.last)
+	game.ui.read_real(id, game.crazy.last, result_line)
 
 
 func advance(dt):

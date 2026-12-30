@@ -13,6 +13,8 @@ var label
 var hint
 var timer
 var progress
+var exit_label
+var reason_text = ""
 var gate = 0
 var speed = 0.
 var drift = 0.
@@ -67,7 +69,7 @@ func setup(world):
 	ui.label(ui.panel, "LONDON CALLING", 38, 24, 23, ui.AMBER)
 	label = ui.label(ui.panel, "", 406, 27, 19)
 	timer = ui.label(ui.panel, "", 855, 27, 19, ui.AMBER)
-	ui.label(ui.panel, "Esc   Leave", 1111, 27, 17)
+	exit_label = ui.label(ui.panel, "", 1111, 27, 17)
 	progress = ui.rect(ui.panel, 0, 80, 1, 4, ui.AMBER)
 	ui.rect(ui.panel, 0, 637, 1280, 83, ui.INK)
 	hint = ui.label(ui.panel, "", 38, 664, 19)
@@ -88,6 +90,7 @@ func reset():
 
 
 func fail(reason):
+	reason_text = reason
 	failed = true
 	running = false
 	game.audio.cue("splash")
@@ -95,7 +98,9 @@ func fail(reason):
 
 
 func _physics_process(dt):
+	exit_label.text = "Start   Leave" if Controls.using_pad else "Esc   Leave"
 	if failed:
+		hint.text = reason_text + "    /    " + Controls.hint("jump") + "   Retry"
 		if Input.is_action_just_pressed("jump"):
 			reset()
 		return
@@ -156,7 +161,7 @@ func leave(won = false):
 	game.player.get_node("Pivot/Arm/Camera").make_current()
 	game.ui.crossing = null
 	if won:
-		game.news.finish()
+		game.news.finish(time)
 	else:
 		game.news.clear()
 		game.ui.headlines("crossing")

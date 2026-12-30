@@ -12,7 +12,8 @@ const PLACES = {
 	"Swamp": MARSH,
 	"Chapel": Vector3(-21, 0, -19),
 	"Scrap": Vector3(-27, 0, -24),
-	"Sheriff": Vector3(31, 0, 34)
+	"Sheriff": Vector3(31, 0, 34),
+	"Gazette": preload("res://news_box.gd").READER
 }
 const SCORES = {"Burt": 145, "Darla": 106, "June": 80, "Skip": 55, "Moe": 28}
 var game

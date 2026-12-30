@@ -20,10 +20,12 @@ var game
 var title
 var hint
 var key
+var exit_label
 var camera
 var armed = false
 var random = RandomNumberGenerator.new()
 var street = false
+var cast_time = 0.
 
 
 func setup(world, on_road = false):
@@ -43,7 +45,7 @@ func setup(world, on_road = false):
 	key = Controls.hint("jump")
 	ui.rect(self, 0, 0, 1280, 74, Color("0b2224ee"))
 	ui.label(self, "FLOODED HIGHWAY    /    CATCH A BASS" if street else "GATOR CREEK    /    PIER FISHING", 48, 24, 19, ui.AMBER)
-	ui.label(self, "Esc   Leave", 1056, 24, 18)
+	exit_label = ui.label(self, "Start   Leave" if Controls.using_pad else "Esc   Leave", 1056, 24, 18)
 	title = ui.label(self, "", 55, 526, 32, ui.CREAM, ui.serif)
 	hint = ui.label(self, "", 56, 578, 19)
 	change(AIM, "Choose your cast", "Press %s in a zone to cast. Wait for the float to dip." % key)
@@ -57,7 +59,7 @@ func finish():
 	set_physics_process(false)
 	if street:
 		if state == LANDED and IDS[zone] == "bass":
-			game.news.finish()
+			game.news.finish(cast_time)
 		else:
 			game.news.clear()
 			game.ui.headlines("street_bass")
@@ -75,6 +77,12 @@ func change(next, words, tip):
 
 
 func _physics_process(dt):
+	var new_key = Controls.hint("jump")
+	if new_key != key:
+		hint.text = hint.text.replace(" " + key + " ", " " + new_key + " ")
+		hint.text = hint.text.replace(" " + key + ".", " " + new_key + ".")
+		key = new_key
+	exit_label.text = "Start   Leave" if Controls.using_pad else "Esc   Leave"
 	var held = Input.is_action_pressed("jump")
 	# Ignore the button that selected the menu item.
 	if not held:
@@ -85,6 +93,8 @@ func _physics_process(dt):
 
 
 func advance(dt, pressed, held):
+	if street and state in [FLIGHT, WAIT, BITE, REEL]:
+		cast_time += dt
 	elapsed += dt
 	ripple_time += dt
 	var pull = 0.
@@ -101,8 +111,9 @@ func advance(dt, pressed, held):
 		AIM:
 			power = pingpong(elapsed * .62, 1.0)
 			if pressed:
+				cast_time = 0.
 				zone = mini(2, int(power * 3))
-				bite_time = random.randf_range(1.4, 3.6)
+				bite_time = 2.25 if street else random.randf_range(1.4, 3.6)
 				mass = snappedf(BASE_KG[zone] * random.randf_range(.85, 1.65), .01)
 				change(FLIGHT, "Casting…", CATCHES[zone])
 		FLIGHT:

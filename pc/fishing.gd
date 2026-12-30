@@ -20,15 +20,20 @@ var game
 var title
 var hint
 var key
+var exit_label
 var camera
 var armed = false
 var random = RandomNumberGenerator.new()
+var street = false
+var cast_time = 0.
 
 
-func setup(world):
+func setup(world, on_road = false):
 	game = world
 	var ui = game.ui
-	game.press.move_to_pier()
+	street = on_road
+	if not street:
+		game.press.move_to_pier()
 	game.player.skin.hide()
 	camera = Camera3D.new()
 	game.add_child(camera)
@@ -39,8 +44,8 @@ func setup(world):
 	camera.make_current()
 	key = Controls.hint("jump")
 	ui.rect(self, 0, 0, 1280, 74, Color("0b2224ee"))
-	ui.label(self, "GATOR CREEK    /    PIER FISHING", 48, 24, 19, ui.AMBER)
-	ui.label(self, "Esc   Leave pier", 1056, 24, 18)
+	ui.label(self, "FLOODED HIGHWAY    /    CATCH A BASS" if street else "GATOR CREEK    /    PIER FISHING", 48, 24, 19, ui.AMBER)
+	exit_label = ui.label(self, "Start   Leave" if Controls.using_pad else "Esc   Leave", 1056, 24, 18)
 	title = ui.label(self, "", 55, 526, 32, ui.CREAM, ui.serif)
 	hint = ui.label(self, "", 56, 578, 19)
 	change(AIM, "Choose your cast", "Press %s in a zone to cast. Wait for the float to dip." % key)
@@ -52,6 +57,13 @@ func finish():
 	camera.queue_free()
 	game.ui.fishing = null
 	set_physics_process(false)
+	if street:
+		if state == LANDED and IDS[zone] == "bass":
+			game.news.finish(cast_time)
+		else:
+			game.news.clear()
+			game.ui.headlines("street_bass")
+		return
 	game.ui.resume()
 	if state == LANDED and not IDS[zone] in game.articles:
 		game.unlock(IDS[zone])
@@ -65,6 +77,12 @@ func change(next, words, tip):
 
 
 func _physics_process(dt):
+	var new_key = Controls.hint("jump")
+	if new_key != key:
+		hint.text = hint.text.replace(" " + key + " ", " " + new_key + " ")
+		hint.text = hint.text.replace(" " + key + ".", " " + new_key + ".")
+		key = new_key
+	exit_label.text = "Start   Leave" if Controls.using_pad else "Esc   Leave"
 	var held = Input.is_action_pressed("jump")
 	# Ignore the button that selected the menu item.
 	if not held:
@@ -75,6 +93,8 @@ func _physics_process(dt):
 
 
 func advance(dt, pressed, held):
+	if street and state in [FLIGHT, WAIT, BITE, REEL]:
+		cast_time += dt
 	elapsed += dt
 	ripple_time += dt
 	var pull = 0.
@@ -91,8 +111,9 @@ func advance(dt, pressed, held):
 		AIM:
 			power = pingpong(elapsed * .62, 1.0)
 			if pressed:
+				cast_time = 0.
 				zone = mini(2, int(power * 3))
-				bite_time = random.randf_range(1.4, 3.6)
+				bite_time = 2.25 if street else random.randf_range(1.4, 3.6)
 				mass = snappedf(BASE_KG[zone] * random.randf_range(.85, 1.65), .01)
 				change(FLIGHT, "Casting…", CATCHES[zone])
 		FLIGHT:
@@ -128,7 +149,7 @@ func advance(dt, pressed, held):
 					land()
 		LOST, LANDED:
 			if pressed and elapsed > .3:
-				if state == LANDED and not IDS[zone] in game.articles:
+				if state == LANDED and (IDS[zone] == "bass" if street else not IDS[zone] in game.articles):
 					finish()
 				else:
 					change(
@@ -142,6 +163,12 @@ func lose(reason):
 
 func land():
 	var id = IDS[zone]
+	if street:
+		if id == "bass":
+			change(LANDED, "Highway bass   /   %.2f kg" % mass, "Press %s to print your edition." % key)
+		else:
+			change(LANDED, CATCHES[zone], "Press %s to try again. Aim for the middle zone." % key)
+		return
 	var record = mass > game.records.get(id, 0.0)
 	game.records[id] = maxf(mass, game.records.get(id, 0.0))
 	var first = not id in game.articles
@@ -212,7 +239,7 @@ func _draw():
 			var chosen = i == (mini(2, int(power * 3)) if state == AIM else zone)
 			var x = 56 + i * 389
 			draw_rect(Rect2(x, 636, 384, 38), amber if chosen else Color("28514e"))
-			var best = game.records.get(IDS[i], 0.)
+			var best = 0. if street else game.records.get(IDS[i], 0.)
 			var score = "   /   %.2f kg" % best if best else ""
 			draw_string(
 				ui.sans,

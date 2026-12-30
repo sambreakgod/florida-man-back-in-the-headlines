@@ -35,6 +35,10 @@ func _draw():
 		draw_circle(at(game.sheriff.position), 4, Color("ff6456"))
 		if game.stars > 1:
 			draw_circle(at(game.backup.position), 4, Color("ff6456"))
+	if game.news:
+		var box = at(game.news.dispenser.LOCATION)
+		draw_rect(Rect2(box - Vector2(4, 4), Vector2(8, 8)), Color("142e29"))
+		draw_rect(Rect2(box - Vector2(3, 3), Vector2(6, 6)), Color("71edbd"))
 	if game.marker.visible:
 		draw_arc(at(game.marker.position), 7, 0, TAU, 18, Color("ffbf45"), 2)
 	var p = at(game.player.position)

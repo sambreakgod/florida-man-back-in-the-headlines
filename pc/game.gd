@@ -1,5 +1,6 @@
 extends Node3D
 var SAVE = "user://test.cfg" if "--park-test" in OS.get_cmdline_user_args() else "user://gator.cfg"
+const Checkpoint = preload("res://checkpoint.gd")
 const CAST = [
 	[
 		"Burt",
@@ -31,6 +32,7 @@ var audio = preload("res://sound.gd").new()
 var ui
 var chapel
 var market
+var news
 var crazy = preload("res://crazy.gd").new()
 var articles = []
 var clock = 0.0
@@ -56,6 +58,16 @@ func _ready():
 
 
 func start(resume):
+	var saved = null
+	var recovered = false
+	if resume:
+		saved = Checkpoint.read(SAVE)
+		if saved == null:
+			saved = Checkpoint.read(SAVE + Checkpoint.BACKUP)
+			if saved == null:
+				ui.unreadable_save()
+				return
+			recovered = true
 	park = preload("res://park.tscn").instantiate()
 	add_child(park)
 	ui.apply_video()
@@ -147,11 +159,16 @@ func start(resume):
 	market = preload("res://market.gd").new()
 	add_child(market)
 	market.setup(self)
+	news = preload("res://real_challenges.gd").new()
+	add_child(news)
+	news.setup(self)
 	if resume:
-		restore()
+		restore(saved)
+		if recovered:
+			say("Recovered the last good backup. Save to repair your main file.", 8.)
 	ui.resume()
 	if not resume:
-		say("Esc   /   Garage and wardrobe     •     F2   /   Hide HUD", 6)
+		say("Esc   /   Real headlines and garage     •     F2   /   Hide HUD", 6)
 		save_game()
 
 
@@ -163,8 +180,12 @@ func _physics_process(dt):
 	autosave += dt
 	if autosave > 25:
 		save_game()
-	crazy.advance(dt)
 	marker.hide()
+	# Let a challenge see the whole throw segment before Crazy advances it.
+	news.advance(dt)
+	if get_tree().paused:
+		return
+	crazy.advance(dt)
 	if flying:
 		flight += dt
 		if (
@@ -181,7 +202,8 @@ func _physics_process(dt):
 	pool.advance(dt)
 	weather.advance(dt)
 	season.advance(dt)
-	season.show_waypoint()
+	if news.active == "":
+		season.show_waypoint()
 	if stars:
 		seen = (
 			sheriff.position.distance_to(player.position) < 24
@@ -223,6 +245,13 @@ func nearest():
 		):
 			best = item
 			score = cost
+	var box = news.dispenser
+	var to_box = box.READER - player.position
+	to_box.y = 0
+	var facing = to_box.normalized().dot(-player.pivot.basis.z)
+	if (to_box.length() + .9 * (1. - facing) < score and facing > 0.
+			and absf(player.position.y) < 1.7 and clear_line(player.position, box.READER)):
+		return box
 	return best
 
 
@@ -363,6 +392,7 @@ func arrest():
 
 
 func respawn():
+	news.clear()
 	press.close()
 	if player.vehicle:
 		player.vehicle.exit(true)
@@ -391,6 +421,7 @@ func unlock(id):
 func save_game():
 	autosave = 0
 	var data = ConfigFile.new()
+	data.set_value("checkpoint", "version", 1)
 	var location = player.position
 	if player.vehicle:
 		location = Vector3.ZERO
@@ -398,6 +429,7 @@ func save_game():
 		["crazy", crazy.history],
 		["last", crazy.last],
 		["editions", crazy.editions],
+		["headline_times", news.best_ms],
 		["dress", crazy.dressed],
 		["look", crazy.look],
 		["ride", crazy.favorite],
@@ -417,19 +449,18 @@ func save_game():
 		["broken", park.broken]
 	]:
 		data.set_value("park", pair[0], pair[1])
-	if data.save(SAVE) != OK:
-		say("Could not save progress.")
+	if not Checkpoint.write(SAVE, data):
+		say("Could not save progress. Check available disk space and try again.")
+		return false
+	return true
 
 
-func restore():
-	var data = ConfigFile.new()
-	if data.load(SAVE) != OK:
-		say("Save unreadable. Starting fresh.")
-		return
+func restore(data):
 	records = data.get_value("park", "records", {})
 	press.shots = data.get_value("park", "photos", {})
 	crazy.history = data.get_value("park", "crazy", [])
 	crazy.editions = data.get_value("park", "editions", {})
+	news.restore_times(data.get_value("park", "headline_times", {}))
 	crazy.last = data.get_value("park", "last", {})
 	var legacy = "dress" if data.get_value("park", "dress", false) else "shorts"
 	crazy.wear(data.get_value("park", "look", legacy))
@@ -451,7 +482,8 @@ func restore():
 	season.route = clampi(data.get_value("park", "route", 0), 0, 2)
 	weather.hour = data.get_value("park", "hour", 7.2)
 	for index in data.get_value("park", "broken", []):
-		park.break_fence(index, false)
+		if index is int and index >= 0 and index < park.fences.size():
+			park.break_fence(index, false)
 	var cars = data.get_value("park", "cars", [])
 	for i in cars.size():
 		fleet[i + 1].transform = cars[i][0]

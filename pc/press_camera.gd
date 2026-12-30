@@ -58,6 +58,7 @@ func ready_to_shoot():
 func visit():
 	if not ready_to_shoot():
 		return
+	game.news.clear()
 	move_to_pier()
 	ui.resume()
 	open()

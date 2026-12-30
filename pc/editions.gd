@@ -1,6 +1,7 @@
 extends RefCounted
 # Archive IDs are save keys. Most specific lead story wins the front page.
 # A single run may still collect several different editions.
+const REAL = preload("res://news_desk.gd").STORIES
 const RIDE_STORIES = {
 	"royal_flush":
 	[
@@ -210,6 +211,8 @@ const STORIES = {
 
 
 static func story(id):
+	if id in REAL:
+		return REAL[id]
 	return (
 		RIDE_STORIES[id]
 		if id in RIDE_STORIES
@@ -218,12 +221,12 @@ static func story(id):
 
 
 static func total():
-	return STORIES.size() + CHAIN_STORIES.size() + RIDE_STORIES.size()
+	return REAL.size() + STORIES.size() + CHAIN_STORIES.size() + RIDE_STORIES.size()
 
 
 static func matches(tags):
 	var found = []
-	for section in [RIDE_STORIES, CHAIN_STORIES, STORIES]:
+	for section in [REAL, RIDE_STORIES, CHAIN_STORIES, STORIES]:
 		for id in section:
 			if tags.has_all(section[id][0]):
 				found.append(id)

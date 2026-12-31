@@ -1,5 +1,16 @@
 # Asset replacement and licensing
 
+## Phase 13 locomotion
+
+Jimmy keeps his supplied 57-bone model, run and idle clips. No new external
+assets were added. The player's gait profile is isolated from the resident
+profile in `gait.gd`. `jimmy_visual.gd` maps the four measured run contact
+fractions onto two procedural strides; `jimmy_feet.gd` corrects the pose of the
+existing thigh, shin and foot bones using the toe as a clearance reference.
+When replacing the model, verify these bone names, bone lengths, neutral base
+height, foot clearance and contact phases. The solver is visual-only; never
+move the CharacterBody3D to satisfy a foot target.
+
 ## Phase 12 garage and costumes
 
 The two rides, turntable, accessories, effects and scoring text are original procedural work. They reuse the existing surface library, audio cues and Jimmy rig. No additional art downloads or paid plugins are needed. The rights checks for Jimmy and existing media below still apply. `docs/garage.webp` is a capture from `art_source/garage.gd`.

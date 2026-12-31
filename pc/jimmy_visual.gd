@@ -22,6 +22,17 @@ var skeleton: Skeleton3D
 var run: Animation
 var run_time = 0.0
 var mix = 0.0
+var feet = preload("res://jimmy_feet.gd").new()
+var run_cycle = 0.0
+var ground_sampled = false
+var travel = Vector3.ZERO
+var turn_speed = 0.0
+var ground_space: PhysicsDirectSpaceState3D
+var floor_y = 0.0
+var locomotion_speed = 0.0
+var previous_speed = 0.0
+var body_pitch = 0.0
+var body_bank = 0.0
 var tracks = {}
 var links = []
 var hips
@@ -41,6 +52,7 @@ func _ready():
 	setup_motion()
 	gait.upper = .399
 	gait.lower = .336
+	gait.player_profile = true
 	add_child(model)
 	add_child(outfit)
 	skeleton = model.get_node("Armature/Skeleton3D")
@@ -72,12 +84,47 @@ func _ready():
 		elif name.ends_with("ForeArm"):
 			basis = Basis(arm) * basis
 		links.append([bone, LINKS[name], basis.get_rotation_quaternion(), correction])
+	feet.setup(skeleton)
 	clothes.setup(self)
 	animate(0, 0)
 
 
+# Only the real player supplies displacement from move_and_slide. The garage
+# and vehicle previews do not raycast against the gameplay world.
+func sample_ground(
+	displacement: Vector3, turn: float, space: PhysicsDirectSpaceState3D, height: float
+):
+	ground_sampled = true
+	travel = displacement
+	turn_speed = turn
+	ground_space = space
+	floor_y = height
+
+
 func animate(dt, speed, air = false, duck = false, holding = false):
+	var sampled = ground_sampled
+	ground_sampled = false
+	if sampled and dt > 0. and not air and not seated and travel.length() < .35:
+		speed = Vector2(travel.x, travel.z).length() / dt
+	locomotion_speed = speed
+	var old_cycle = gait.cycle
 	super.animate(dt, speed, air, duck, holding)
+	# Add small acceleration and turn reactions to the visual torso only.
+	var upright = not (seated or air or remaining > 0 or idle.weight > .1)
+	var acceleration = clampf((speed - previous_speed) / maxf(dt, .001), -26., 26.)
+	var smoothing = 1. - exp(-dt * 12.)
+	body_pitch = lerpf(
+		body_pitch, -acceleration * .004 if upright and sampled else 0., smoothing
+	)
+	body_bank = lerpf(
+		body_bank,
+		clampf(-turn_speed * .014, -.14, .14) * gait.weight if upright and sampled else 0.,
+		smoothing
+	)
+	previous_speed = speed
+	if upright:
+		var torso = rig.get_bone_pose_rotation(1)
+		rig.set_bone_pose_rotation(1, torso * Quaternion.from_euler(Vector3(body_pitch, 0., body_bank)))
 	if seated:
 		rig.set_bone_pose_position(0, ORIGINS[0] + Vector3(0, -.12, 0))
 		pose(1, -.23 + driving_pitch, steer * .17, steer * .15)
@@ -89,15 +136,20 @@ func animate(dt, speed, air = false, duck = false, holding = false):
 			pose(i + 2, 1.49)
 			pose(i + 3, -1.54)
 			pose(11 if i == 3 else 12, .045)
-	var moving = not seated and speed > 2.5 and not (air or duck or holding or remaining > 0)
-	mix = move_toward(mix, 1. if moving else 0., dt * 8)
-	var previous = run_time
-	run_time = fposmod(run_time + dt * clampf(speed / 3.3, .85, 1.85), run.length)
-	if mix > .5:
+	# Align the imported two-stride clip to the procedural heel strikes.
+	# A hidden run clock must not spin freely while Jimmy stands still.
+	var phase_delta = fposmod(gait.cycle - old_cycle, 1.)
+	run_cycle = fposmod(run_cycle + phase_delta, 2.)
+	var step = int(run_cycle * 2.)
+	var fraction = fposmod(run_cycle * 2., 1.)
+	var end = CONTACTS[(step + 1) % 4] + (1. if step == 3 else 0.)
+	run_time = fposmod(lerpf(CONTACTS[step], end, fraction), 1.) * run.length
+	var moving = not seated and not (air or duck or holding or remaining > 0)
+	var target_mix = smoothstep(1.95, 3.8, speed) if moving else 0.
+	mix = move_toward(mix, target_mix, dt * (7. if moving else 12.))
+	# Gait contacts drive both clips, so transitions cannot double-play steps.
+	if seated or air or remaining > 0:
 		footfall = false
-		for at in CONTACTS:
-			if previous < at * run.length and run_time >= at * run.length and not air:
-				footfall = true
 	skeleton.reset_bone_poses()
 	for link in links:
 		var axis = link[2]
@@ -134,12 +186,28 @@ func animate(dt, speed, air = false, duck = false, holding = false):
 			)
 	root = idle.blend(skeleton, root, model.position.y)
 	skeleton.set_bone_pose_position(hips, root)
+	var plant = (1. - smoothstep(.03, .30, mix)) * gait.weight
+	plant *= 1. - smoothstep(2., 6., absf(turn_speed))
+	if (
+		sampled
+		and upright
+		and not idle.active
+		and idle.weight <= .01
+		and gait.flight < .05
+		and travel.length() < .35
+	):
+		feet.apply(gait, ground_space, floor_y, plant)
+	else:
+		feet.reset()
+	ground_space = null
 	outfit.position = axes * (root - skeleton.get_bone_rest(hips).origin)
 	clothes.animate(dt, air, seated, speed)
 
 
 func ride_mower(active):
 	idle.reset()
+	feet.reset()
+	ground_sampled = false
 	idle.stance = 0.0
 	steer = 0.
 	driving_pitch = 0.
